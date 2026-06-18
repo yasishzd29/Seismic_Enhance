@@ -120,10 +120,11 @@ export function SeismicWorkstation() {
 
   const handleFile = useCallback(
     (file: File) => {
-      if (/\.(csv|txt|asc)$/i.test(file.name)) loadCsvFile(file);
+      if (/\.(seg?y|sgy)$/i.test(file.name)) loadSegyFile(file);
+      else if (/\.(csv|txt|asc)$/i.test(file.name)) loadCsvFile(file);
       else loadImageFile(file);
     },
-    [loadCsvFile, loadImageFile],
+    [loadCsvFile, loadImageFile, loadSegyFile],
   );
 
   // Pipeline (debounced + spinner)
