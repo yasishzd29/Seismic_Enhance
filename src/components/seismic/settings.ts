@@ -1,0 +1,81 @@
+export interface Settings {
+  // display
+  mode: "grey" | "density" | "wiggle";
+  colormap: string;
+  reverse: boolean;
+  // gain
+  agc: boolean;
+  agcWindow: number;
+  clipPct: number;
+  brightness: number;
+  contrast: number;
+  // noise visibility
+  noiseHighlight: boolean;
+  smoothKernel: number;
+  overlayOpacity: number;
+  incoherent: boolean;
+  incoherentFactor: number;
+  freqDecomp: boolean;
+  bandLowMid: number;
+  bandMidHigh: number;
+  envelope: boolean;
+  // enhancement
+  medianOn: boolean;
+  medianSize: number;
+  medianDir: "h" | "v" | "both";
+  dipOn: boolean;
+  dipStrength: number;
+  sharpenOn: boolean;
+  sharpenRadius: number;
+  sharpenAmount: number;
+  // interpretation
+  horizonMode: boolean;
+  faultMode: boolean;
+  pickColor: string;
+  // view
+  compare: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  mode: "grey",
+  colormap: "Seismic",
+  reverse: false,
+  agc: false,
+  agcWindow: 50,
+  clipPct: 1,
+  brightness: 0,
+  contrast: 1,
+  noiseHighlight: false,
+  smoothKernel: 9,
+  overlayOpacity: 50,
+  incoherent: false,
+  incoherentFactor: 2,
+  freqDecomp: false,
+  bandLowMid: 25,
+  bandMidHigh: 60,
+  envelope: false,
+  medianOn: false,
+  medianSize: 3,
+  medianDir: "both",
+  dipOn: false,
+  dipStrength: 4,
+  sharpenOn: false,
+  sharpenRadius: 2,
+  sharpenAmount: 1,
+  horizonMode: false,
+  faultMode: false,
+  pickColor: "#f78166",
+  compare: false,
+};
+
+export const FILTER_KEYS: (keyof Settings)[] = [
+  "agc", "clipPct", "brightness", "contrast",
+  "noiseHighlight", "incoherent", "freqDecomp", "envelope",
+  "medianOn", "dipOn", "sharpenOn",
+];
+
+export interface Pick {
+  type: "horizon" | "fault";
+  color: string;
+  points: { trace: number; time: number }[];
+}

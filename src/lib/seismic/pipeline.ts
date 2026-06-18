@@ -1,0 +1,52 @@
+import type { Settings } from "../../components/seismic/settings";
+import {
+  agc,
+  applyClip,
+  brightnessContrast,
+  cloneGrid,
+  dipSmooth,
+  envelope,
+  frequencyBands,
+  type Grid,
+  gridToImageData,
+  incoherentAmplify,
+  medianFilter,
+  noiseResidual,
+  unsharpMask,
+} from "./processing";
+
+export function runPipeline(original: Grid, s: Settings): ImageData {
+  let g: Grid = cloneGrid(original);
+
+  // Enhancement filters first (operate on raw signal)
+  if (s.medianOn) g = medianFilter(g, s.medianSize, s.medianDir);
+  if (s.dipOn) g = dipSmooth(g, s.dipStrength);
+  if (s.sharpenOn) g = unsharpMask(g, s.sharpenRadius, s.sharpenAmount);
+
+  // Gain
+  if (s.agc) g = agc(g, s.agcWindow);
+  if (s.clipPct > 0) g = applyClip(g, s.clipPct);
+  if (s.brightness !== 0 || s.contrast !== 1) g = brightnessContrast(g, s.brightness, s.contrast);
+  if (s.incoherent) g = incoherentAmplify(g, s.incoherentFactor);
+
+  // Frequency decomposition -> RGB display
+  if (s.freqDecomp) {
+    const { low, mid, high } = frequencyBands(g, s.bandLowMid / 5, s.bandMidHigh / 5);
+    return gridToImageData(g, { mode: "density", colormap: s.colormap, reverse: s.reverse }, undefined, {
+      r: high,
+      g: mid,
+      b: low,
+    });
+  }
+
+  const renderOpts = { mode: s.mode, colormap: s.colormap, reverse: s.reverse } as const;
+
+  let overlay: { grid: Grid; opacity: number; kind: "heat" | "envelope" } | undefined;
+  if (s.noiseHighlight) {
+    overlay = { grid: noiseResidual(g, s.smoothKernel), opacity: s.overlayOpacity / 100, kind: "heat" };
+  } else if (s.envelope) {
+    overlay = { grid: envelope(g), opacity: s.overlayOpacity / 100, kind: "envelope" };
+  }
+
+  return gridToImageData(g, renderOpts, overlay);
+}
