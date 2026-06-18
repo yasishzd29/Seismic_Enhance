@@ -121,12 +121,24 @@ export function SeismicWorkstation() {
   }, []);
 
   const loadSegyFile = useCallback((file: File) => {
+    const MAX_MB = 200;
+    if (file.size > MAX_MB * 1024 * 1024) {
+      alert(`File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum supported size is ${MAX_MB} MB.`);
+      return;
+    }
     setFileName(file.name);
     setLoading(true);
+    setProgress(0);
+    setLoadMsg("Parsing SEG-Y…");
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const { grid } = parseSegy(reader.result as ArrayBuffer);
+        const { grid, traces, samples } = parseSegy(reader.result as ArrayBuffer, {
+          maxDim: 4096,
+          onProgress: (pct) => setProgress(pct),
+        });
+        const wasDownsampled = traces < grid.width || samples < grid.height;
+        setLoadMsg(wasDownsampled ? `Loaded (downsampled to ${grid.width}×${grid.height})` : "Loaded");
         setOriginal(grid);
         setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
         setStats(computeStats(grid));
@@ -136,6 +148,8 @@ export function SeismicWorkstation() {
         alert(`Failed to read SEG-Y file: ${(err as Error).message}`);
       } finally {
         setLoading(false);
+        setProgress(0);
+        setTimeout(() => setLoadMsg(""), 3000);
       }
     };
     reader.readAsArrayBuffer(file);
