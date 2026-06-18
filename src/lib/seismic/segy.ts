@@ -21,7 +21,12 @@ export interface SegyResult {
   samples: number;
 }
 
-export function parseSegy(buffer: ArrayBuffer): SegyResult {
+export interface ParseOptions {
+  maxDim?: number; // max traces or samples; downsample if exceeded
+  onProgress?: (pct: number) => void;
+}
+
+export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyResult {
   const view = new DataView(buffer);
   // Binary file header is bytes 3200..3599
   const BIN = 3200;
@@ -42,16 +47,28 @@ export function parseSegy(buffer: ArrayBuffer): SegyResult {
 
   const traceBytes = TRACE_HDR + samples * bytesPerSample;
   const total = buffer.byteLength - dataStart;
-  const traces = Math.floor(total / traceBytes);
+  let traces = Math.floor(total / traceBytes);
   if (traces < 1) throw new Error("No traces found in SEG-Y file.");
 
-  const data = new Float32Array(traces * samples);
+  const maxDim = opts.maxDim ?? 4096;
+
+  // Downsample factors
+  const traceStep = traces > maxDim ? Math.ceil(traces / maxDim) : 1;
+  const sampleStep = samples > maxDim ? Math.ceil(samples / maxDim) : 1;
+  const outTraces = Math.ceil(traces / traceStep);
+  const outSamples = Math.ceil(samples / sampleStep);
+
+  const data = new Float32Array(outTraces * outSamples);
   let min = Infinity;
   let max = -Infinity;
 
   for (let t = 0; t < traces; t++) {
+    if (t % traceStep !== 0) continue;
+    const outT = Math.floor(t / traceStep);
     const base = dataStart + t * traceBytes + TRACE_HDR;
     for (let s = 0; s < samples; s++) {
+      if (s % sampleStep !== 0) continue;
+      const outS = Math.floor(s / sampleStep);
       const off = base + s * bytesPerSample;
       let v: number;
       switch (format) {
@@ -64,19 +81,24 @@ export function parseSegy(buffer: ArrayBuffer): SegyResult {
       }
       if (!isFinite(v)) v = 0;
       // grid is row-major: row = sample (time), col = trace
-      data[s * traces + t] = v;
+      data[outS * outTraces + outT] = v;
       if (v < min) min = v;
       if (v > max) max = v;
+    }
+    if (opts.onProgress && t % 128 === 0) {
+      opts.onProgress(Math.round((t / traces) * 80)); // first 80% for reading
     }
   }
 
   const range = max - min || 1;
   for (let i = 0; i < data.length; i++) data[i] = (data[i] - min) / range;
 
+  if (opts.onProgress) opts.onProgress(100);
+
   return {
-    grid: { data, width: traces, height: samples },
+    grid: { data, width: outTraces, height: outSamples },
     sampleIntervalUs,
-    traces,
-    samples,
+    traces: outTraces,
+    samples: outSamples,
   };
 }

@@ -44,6 +44,8 @@ export function SeismicWorkstation() {
   const [stats, setStats] = useState<TraceStats | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [loadMsg, setLoadMsg] = useState("");
   const [readout, setReadout] = useState<{ trace: number; time: number; amp: number } | null>(null);
   const [help, setHelp] = useState(false);
   const [fileName, setFileName] = useState<string>("");
@@ -119,12 +121,24 @@ export function SeismicWorkstation() {
   }, []);
 
   const loadSegyFile = useCallback((file: File) => {
+    const MAX_MB = 200;
+    if (file.size > MAX_MB * 1024 * 1024) {
+      alert(`File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum supported size is ${MAX_MB} MB.`);
+      return;
+    }
     setFileName(file.name);
     setLoading(true);
+    setProgress(0);
+    setLoadMsg("Parsing SEG-Y…");
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const { grid } = parseSegy(reader.result as ArrayBuffer);
+        const { grid, traces, samples } = parseSegy(reader.result as ArrayBuffer, {
+          maxDim: 4096,
+          onProgress: (pct) => setProgress(pct),
+        });
+        const wasDownsampled = traces < grid.width || samples < grid.height;
+        setLoadMsg(wasDownsampled ? `Loaded (downsampled to ${grid.width}×${grid.height})` : "Loaded");
         setOriginal(grid);
         setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
         setStats(computeStats(grid));
@@ -134,6 +148,8 @@ export function SeismicWorkstation() {
         alert(`Failed to read SEG-Y file: ${(err as Error).message}`);
       } finally {
         setLoading(false);
+        setProgress(0);
+        setTimeout(() => setLoadMsg(""), 3000);
       }
     };
     reader.readAsArrayBuffer(file);
@@ -259,6 +275,7 @@ export function SeismicWorkstation() {
           </span>
         </span>
         {fileName && <span className="sw-mono" style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>{fileName}</span>}
+        {loadMsg && <span className="sw-mono" style={{ fontSize: 11, color: "var(--sw-accent)" }}>{loadMsg}</span>}
         <div style={{ flex: 1 }} />
         <input
           ref={fileInputRef}
@@ -274,6 +291,36 @@ export function SeismicWorkstation() {
         <button className={`sw-btn sw-btn-accent${settings.compare ? " active" : ""}`} onClick={() => set("compare", !settings.compare)}>Compare (C)</button>
         <button className="sw-btn" onClick={() => setHelp(true)}>?</button>
       </header>
+
+      {/* Loading overlay */}
+      {loading && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0, left: 0, right: 0, bottom: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.6)",
+            zIndex: 100,
+            gap: 12,
+          }}
+        >
+          <div className="sw-mono" style={{ color: "var(--sw-text)" }}>{loadMsg || "Processing…"}</div>
+          <div style={{ width: 240, height: 4, background: "var(--sw-border)", borderRadius: 2, overflow: "hidden" }}>
+            <div
+              style={{
+                width: `${progress}%`,
+                height: "100%",
+                background: "var(--sw-accent)",
+                transition: "width 0.2s ease",
+              }}
+            />
+          </div>
+          <div className="sw-mono" style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>{progress}%</div>
+        </div>
+      )}
 
       {/* Body */}
       <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 0 }}>
