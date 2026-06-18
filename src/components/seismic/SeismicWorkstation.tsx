@@ -275,6 +275,7 @@ export function SeismicWorkstation() {
           </span>
         </span>
         {fileName && <span className="sw-mono" style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>{fileName}</span>}
+        {loadMsg && <span className="sw-mono" style={{ fontSize: 11, color: "var(--sw-accent)" }}>{loadMsg}</span>}
         <div style={{ flex: 1 }} />
         <input
           ref={fileInputRef}
@@ -290,6 +291,36 @@ export function SeismicWorkstation() {
         <button className={`sw-btn sw-btn-accent${settings.compare ? " active" : ""}`} onClick={() => set("compare", !settings.compare)}>Compare (C)</button>
         <button className="sw-btn" onClick={() => setHelp(true)}>?</button>
       </header>
+
+      {/* Loading overlay */}
+      {loading && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0, left: 0, right: 0, bottom: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.6)",
+            zIndex: 100,
+            gap: 12,
+          }}
+        >
+          <div className="sw-mono" style={{ color: "var(--sw-text)" }}>{loadMsg || "Processing…"}</div>
+          <div style={{ width: 240, height: 4, background: "var(--sw-border)", borderRadius: 2, overflow: "hidden" }}>
+            <div
+              style={{
+                width: `${progress}%`,
+                height: "100%",
+                background: "var(--sw-accent)",
+                transition: "width 0.2s ease",
+              }}
+            />
+          </div>
+          <div className="sw-mono" style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>{progress}%</div>
+        </div>
+      )}
 
       {/* Body */}
       <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 0 }}>
