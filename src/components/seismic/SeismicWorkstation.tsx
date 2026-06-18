@@ -118,6 +118,27 @@ export function SeismicWorkstation() {
     reader.readAsText(file);
   }, []);
 
+  const loadSegyFile = useCallback((file: File) => {
+    setFileName(file.name);
+    setLoading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { grid } = parseSegy(reader.result as ArrayBuffer);
+        setOriginal(grid);
+        setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
+        setStats(computeStats(grid));
+        setResetSignal((n) => n + 1);
+      } catch (err) {
+        console.error(err);
+        alert(`Failed to read SEG-Y file: ${(err as Error).message}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }, []);
+
   const handleFile = useCallback(
     (file: File) => {
       if (/\.(seg?y|sgy)$/i.test(file.name)) loadSegyFile(file);
