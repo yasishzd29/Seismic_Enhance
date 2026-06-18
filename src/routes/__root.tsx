@@ -77,14 +77,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Enhance your Seismic profile" },
+      { name: "description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Enhance your Seismic profile" },
+      { property: "og:description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Enhance your Seismic profile" },
+      { name: "twitter:description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/52623983-28c2-47ae-8944-21981cc85de4/id-preview-9f9c95d8--a3aa1b11-62aa-4a57-8eb8-48ec9caa480f.lovable.app-1781820318320.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/52623983-28c2-47ae-8944-21981cc85de4/id-preview-9f9c95d8--a3aa1b11-62aa-4a57-8eb8-48ec9caa480f.lovable.app-1781820318320.png" },
     ],
     links: [
       {
