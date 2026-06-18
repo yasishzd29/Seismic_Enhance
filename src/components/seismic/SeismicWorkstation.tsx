@@ -44,6 +44,8 @@ export function SeismicWorkstation() {
   const [stats, setStats] = useState<TraceStats | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [loadMsg, setLoadMsg] = useState("");
   const [readout, setReadout] = useState<{ trace: number; time: number; amp: number } | null>(null);
   const [help, setHelp] = useState(false);
   const [fileName, setFileName] = useState<string>("");
