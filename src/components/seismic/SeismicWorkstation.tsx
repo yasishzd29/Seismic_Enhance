@@ -12,6 +12,7 @@ import { LeftPanel } from "./LeftPanel";
 import { RightPanel } from "./RightPanel";
 import { SeismicCanvas } from "./SeismicCanvas";
 import { DEFAULT_SETTINGS, FILTER_KEYS, type Pick, type Settings } from "./settings";
+import { parseSegy } from "../../lib/seismic/segy";
 
 function downloadCanvas(canvas: HTMLCanvasElement, name: string) {
   canvas.toBlob((blob) => {
