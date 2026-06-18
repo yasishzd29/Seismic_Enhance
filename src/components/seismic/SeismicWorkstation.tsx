@@ -263,7 +263,7 @@ export function SeismicWorkstation() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/tiff,.csv,.txt,.asc"
+          accept="image/png,image/jpeg,image/tiff,.csv,.txt,.asc,.segy,.sgy,.sg8"
           style={{ display: "none" }}
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
         />
