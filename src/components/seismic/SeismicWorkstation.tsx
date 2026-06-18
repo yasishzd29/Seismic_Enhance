@@ -12,6 +12,7 @@ import { LeftPanel } from "./LeftPanel";
 import { RightPanel } from "./RightPanel";
 import { SeismicCanvas } from "./SeismicCanvas";
 import { DEFAULT_SETTINGS, FILTER_KEYS, type Pick, type Settings } from "./settings";
+import { parseSegy } from "../../lib/seismic/segy";
 
 function downloadCanvas(canvas: HTMLCanvasElement, name: string) {
   canvas.toBlob((blob) => {
@@ -117,13 +118,36 @@ export function SeismicWorkstation() {
     reader.readAsText(file);
   }, []);
 
+  const loadSegyFile = useCallback((file: File) => {
+    setFileName(file.name);
+    setLoading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { grid } = parseSegy(reader.result as ArrayBuffer);
+        setOriginal(grid);
+        setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
+        setStats(computeStats(grid));
+        setResetSignal((n) => n + 1);
+      } catch (err) {
+        console.error(err);
+        alert(`Failed to read SEG-Y file: ${(err as Error).message}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }, []);
+
   const handleFile = useCallback(
     (file: File) => {
-      if (/\.(csv|txt|asc)$/i.test(file.name)) loadCsvFile(file);
+      if (/\.(seg?y|sgy)$/i.test(file.name)) loadSegyFile(file);
+      else if (/\.(csv|txt|asc)$/i.test(file.name)) loadCsvFile(file);
       else loadImageFile(file);
     },
-    [loadCsvFile, loadImageFile],
+    [loadCsvFile, loadImageFile, loadSegyFile],
   );
+
 
   // Pipeline (debounced + spinner)
   const anyFilter = useMemo(() => FILTER_KEYS.some((k) => settings[k]) || settings.mode !== "grey", [settings]);
@@ -239,7 +263,7 @@ export function SeismicWorkstation() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/tiff,.csv,.txt,.asc"
+          accept="image/png,image/jpeg,image/tiff,.csv,.txt,.asc,.segy,.sgy,.sg8"
           style={{ display: "none" }}
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
         />
