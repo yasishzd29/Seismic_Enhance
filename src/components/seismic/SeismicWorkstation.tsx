@@ -127,6 +127,7 @@ export function SeismicWorkstation() {
     [loadCsvFile, loadImageFile, loadSegyFile],
   );
 
+
   // Pipeline (debounced + spinner)
   const anyFilter = useMemo(() => FILTER_KEYS.some((k) => settings[k]) || settings.mode !== "grey", [settings]);
   useEffect(() => {
