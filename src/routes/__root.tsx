@@ -87,8 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Enhance your Seismic profile" },
       { name: "twitter:description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/52623983-28c2-47ae-8944-21981cc85de4/id-preview-9f9c95d8--a3aa1b11-62aa-4a57-8eb8-48ec9caa480f.lovable.app-1781820318320.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/52623983-28c2-47ae-8944-21981cc85de4/id-preview-9f9c95d8--a3aa1b11-62aa-4a57-8eb8-48ec9caa480f.lovable.app-1781820318320.png" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275" },
     ],
     links: [
       {
