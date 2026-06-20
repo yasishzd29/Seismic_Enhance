@@ -333,7 +333,7 @@ export function SeismicWorkstation() {
           Trace: <span style={{ color: "var(--sw-text)" }}>{readout ? readout.trace : "—"}</span>
         </span>
         <span style={{ color: "var(--sw-text-dim)" }}>
-          TWT: <span style={{ color: "var(--sw-text)" }}>{readout ? `${readout.time} ms` : "—"}</span>
+          TWT: <span style={{ color: "var(--sw-text)" }}>{readout ? `${Math.round(readout.time * msPerSample)} ms` : "—"}</span>
         </span>
         <span style={{ color: "var(--sw-text-dim)" }}>
           Amplitude: <span style={{ color: "var(--sw-text)" }}>{readout ? readout.amp.toFixed(3) : "—"}</span>
