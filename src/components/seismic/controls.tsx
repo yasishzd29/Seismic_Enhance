@@ -127,3 +127,83 @@ export function Select({
     </select>
   );
 }
+
+export function ScaleField({
+  label,
+  value,
+  min,
+  max,
+  step = 0.1,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+}) {
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  return (
+    <div>
+      <div className="sw-label">
+        <span>{label}</span>
+        <span className="sw-mono">{value.toFixed(1)}×</span>
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <input
+          type="range"
+          className="sw-range"
+          style={{ flex: 1 }}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <input
+          type="number"
+          className="sw-input"
+          style={{ width: 60 }}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(clamp(Number(e.target.value)))}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function NumberField({
+  label,
+  value,
+  placeholder,
+  min = 0,
+  step = 1,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  placeholder?: string;
+  min?: number;
+  step?: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <div className="sw-label"><span>{label}</span></div>
+      <input
+        type="number"
+        className="sw-input"
+        style={{ width: "100%" }}
+        min={min}
+        step={step}
+        placeholder={placeholder}
+        value={value === 0 ? "" : value}
+        onChange={(e) => onChange(e.target.value === "" ? 0 : Math.max(min, Number(e.target.value)))}
+      />
+    </div>
+  );
+}
