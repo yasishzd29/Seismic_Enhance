@@ -120,7 +120,7 @@ export function SeismicWorkstation() {
       return;
     }
     let cancelled = false;
-    const heavy = settings.dipOn || settings.envelope || settings.medianOn || anyFilter;
+    const heavy = settings.dipOn || settings.envelope || settings.medianOn || settings.attribute !== "none" || anyFilter;
     if (heavy) setLoading(true);
     const t = setTimeout(() => {
       const out = runPipeline(original, settings);

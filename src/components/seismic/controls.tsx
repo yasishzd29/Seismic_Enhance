@@ -113,14 +113,15 @@ export function Select({
   onChange,
 }: {
   value: string;
-  options: string[];
+  options: (string | { value: string; label: string })[];
   onChange: (v: string) => void;
 }) {
+  const norm = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
   return (
     <select className="sw-input" value={value} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o}
+      {norm.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
         </option>
       ))}
     </select>

@@ -256,6 +256,195 @@ function nextPow2(n: number) {
   return p;
 }
 
+// ===================== Seismic Attributes =====================
+// Attribute identifiers. "none" leaves the amplitude display untouched.
+export type AttributeKind =
+  | "none"
+  | "envelope"
+  | "phase"
+  | "frequency"
+  | "cosphase"
+  | "sweetness"
+  | "rms"
+  | "similarity";
+
+export const ATTRIBUTE_LABELS: { value: AttributeKind; label: string }[] = [
+  { value: "none", label: "None (Amplitude)" },
+  { value: "envelope", label: "Instantaneous Amplitude" },
+  { value: "phase", label: "Instantaneous Phase" },
+  { value: "frequency", label: "Instantaneous Frequency" },
+  { value: "cosphase", label: "Cosine of Phase" },
+  { value: "sweetness", label: "Sweetness" },
+  { value: "rms", label: "RMS Amplitude" },
+  { value: "similarity", label: "Similarity (Coherence)" },
+];
+
+// Suggested colormap per attribute for sensible defaults.
+export const ATTRIBUTE_COLORMAP: Record<AttributeKind, string> = {
+  none: "Greys",
+  envelope: "Plasma",
+  phase: "Seismic",
+  frequency: "Viridis",
+  cosphase: "Seismic",
+  sweetness: "Plasma",
+  rms: "Plasma",
+  similarity: "Greys",
+};
+
+// Compute the per-column analytic signal (real + Hilbert imaginary).
+function analyticColumns(g: Grid): { re: Float32Array; im: Float32Array } {
+  const { width, height } = g;
+  const n = nextPow2(height);
+  const fft = new FFT(n);
+  const inp = fft.createComplexArray();
+  const spec = fft.createComplexArray();
+  const re = new Float32Array(width * height);
+  const im = new Float32Array(width * height);
+  for (let x = 0; x < width; x++) {
+    let mean = 0;
+    for (let y = 0; y < height; y++) mean += g.data[y * width + x];
+    mean /= height;
+    for (let i = 0; i < n; i++) {
+      inp[2 * i] = i < height ? g.data[i * width + x] - mean : 0;
+      inp[2 * i + 1] = 0;
+    }
+    fft.transform(spec, inp);
+    for (let i = 0; i < n; i++) {
+      let h = 0;
+      if (i === 0 || (n % 2 === 0 && i === n / 2)) h = 1;
+      else if (i < n / 2) h = 2;
+      spec[2 * i] *= h;
+      spec[2 * i + 1] *= h;
+    }
+    fft.inverseTransform(inp, spec);
+    for (let y = 0; y < height; y++) {
+      re[y * width + x] = inp[2 * y] / n;
+      im[y * width + x] = inp[2 * y + 1] / n;
+    }
+  }
+  return { re, im };
+}
+
+function normalize(out: Float32Array): void {
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] < min) min = out[i];
+    if (out[i] > max) max = out[i];
+  }
+  const range = max - min || 1;
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] - min) / range;
+}
+
+// Sliding-window RMS amplitude per column.
+export function rmsAmplitude(g: Grid, windowSamples: number): Grid {
+  const { width, height } = g;
+  const out = new Float32Array(width * height);
+  const half = Math.max(1, Math.floor(windowSamples / 2));
+  for (let x = 0; x < width; x++) {
+    let mean = 0;
+    for (let y = 0; y < height; y++) mean += g.data[y * width + x];
+    mean /= height;
+    for (let y = 0; y < height; y++) {
+      let sumsq = 0;
+      let cnt = 0;
+      for (let k = -half; k <= half; k++) {
+        const yy = y + k;
+        if (yy < 0 || yy >= height) continue;
+        const v = g.data[yy * width + x] - mean;
+        sumsq += v * v;
+        cnt++;
+      }
+      out[y * width + x] = Math.sqrt(sumsq / Math.max(1, cnt));
+    }
+  }
+  normalize(out);
+  return { data: out, width, height };
+}
+
+// Similarity / coherence between adjacent traces in a vertical window.
+export function similarity(g: Grid, windowSamples: number): Grid {
+  const { width, height } = g;
+  const out = new Float32Array(width * height);
+  const half = Math.max(1, Math.floor(windowSamples / 2));
+  for (let x = 0; x < width; x++) {
+    const xr = clamp(x + 1, 0, width - 1);
+    for (let y = 0; y < height; y++) {
+      let dot = 0;
+      let e1 = 0;
+      let e2 = 0;
+      for (let k = -half; k <= half; k++) {
+        const yy = y + k;
+        if (yy < 0 || yy >= height) continue;
+        const a = g.data[yy * width + x] - 0.5;
+        const b = g.data[yy * width + xr] - 0.5;
+        dot += a * b;
+        e1 += a * a;
+        e2 += b * b;
+      }
+      const denom = Math.sqrt(e1 * e2) || 1e-6;
+      out[y * width + x] = clamp(dot / denom, 0, 1);
+    }
+  }
+  return { data: out, width, height };
+}
+
+// Master dispatcher: returns an attribute grid normalized 0..1.
+export function computeAttribute(g: Grid, kind: AttributeKind, windowSamples = 50): Grid {
+  const { width, height } = g;
+  if (kind === "rms") return rmsAmplitude(g, windowSamples);
+  if (kind === "similarity") return similarity(g, windowSamples);
+  if (kind === "envelope") return envelope(g);
+
+  const { re, im } = analyticColumns(g);
+  const out = new Float32Array(width * height);
+
+  if (kind === "phase") {
+    for (let i = 0; i < out.length; i++) out[i] = (Math.atan2(im[i], re[i]) + Math.PI) / (2 * Math.PI);
+    return { data: out, width, height };
+  }
+  if (kind === "cosphase") {
+    for (let i = 0; i < out.length; i++) {
+      const ph = Math.atan2(im[i], re[i]);
+      out[i] = (Math.cos(ph) + 1) / 2;
+    }
+    return { data: out, width, height };
+  }
+  if (kind === "frequency") {
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) {
+        const i = y * width + x;
+        const iPrev = clamp(y - 1, 0, height - 1) * width + x;
+        let dphi = Math.atan2(im[i], re[i]) - Math.atan2(im[iPrev], re[iPrev]);
+        while (dphi > Math.PI) dphi -= 2 * Math.PI;
+        while (dphi < -Math.PI) dphi += 2 * Math.PI;
+        out[i] = Math.abs(dphi);
+      }
+    }
+    normalize(out);
+    return { data: out, width, height };
+  }
+  if (kind === "sweetness") {
+    // sweetness = envelope / sqrt(instantaneous frequency)
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) {
+        const i = y * width + x;
+        const iPrev = clamp(y - 1, 0, height - 1) * width + x;
+        let dphi = Math.atan2(im[i], re[i]) - Math.atan2(im[iPrev], re[iPrev]);
+        while (dphi > Math.PI) dphi -= 2 * Math.PI;
+        while (dphi < -Math.PI) dphi += 2 * Math.PI;
+        const env = Math.hypot(re[i], im[i]);
+        out[i] = env / Math.sqrt(Math.abs(dphi) + 1e-3);
+      }
+    }
+    normalize(out);
+    return { data: out, width, height };
+  }
+
+  // none -> return a copy of the input
+  return cloneGrid(g);
+}
+
 // Frequency decomposition into 3 vertical-direction bands -> RGB grid channels.
 export function frequencyBands(
   g: Grid,

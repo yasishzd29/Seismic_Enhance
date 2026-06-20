@@ -4,6 +4,7 @@ import {
   applyClip,
   brightnessContrast,
   cloneGrid,
+  computeAttribute,
   dipSmooth,
   envelope,
   frequencyBands,
@@ -28,6 +29,16 @@ export function runPipeline(original: Grid, s: Settings): ImageData {
   if (s.clipPct > 0) g = applyClip(g, s.clipPct);
   if (s.brightness !== 0 || s.contrast !== 1) g = brightnessContrast(g, s.brightness, s.contrast);
   if (s.incoherent) g = incoherentAmplify(g, s.incoherentFactor);
+
+  // Seismic attribute display (takes precedence over amplitude rendering)
+  if (s.attribute !== "none") {
+    const attr = computeAttribute(g, s.attribute, s.attributeWindow);
+    return gridToImageData(attr, {
+      mode: "density",
+      colormap: s.attributeColormap,
+      reverse: s.reverse,
+    });
+  }
 
   // Frequency decomposition -> RGB display
   if (s.freqDecomp) {
