@@ -1,4 +1,5 @@
 import { COLORMAP_NAMES } from "../../lib/seismic/colormaps";
+import { ATTRIBUTE_COLORMAP, ATTRIBUTE_LABELS } from "../../lib/seismic/processing";
 import { Radio, Section, Select, Slider, Toggle } from "./controls";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 
@@ -34,6 +35,28 @@ export function LeftPanel({
             <div className="sw-label"><span>Colormap</span></div>
             <Select value={s.colormap} options={COLORMAP_NAMES} onChange={(v) => set("colormap", v)} />
             <Toggle label="Reverse" value={s.reverse} onChange={(v) => set("reverse", v)} />
+          </>
+        )}
+      </Section>
+
+      <Section title="Seismic Attributes" accent>
+        <div className="sw-label"><span>Attribute</span></div>
+        <Select
+          value={s.attribute}
+          options={ATTRIBUTE_LABELS.map((a) => ({ value: a.value, label: a.label }))}
+          onChange={(v) => {
+            set("attribute", v as Settings["attribute"]);
+            set("attributeColormap", ATTRIBUTE_COLORMAP[v as Settings["attribute"]]);
+          }}
+        />
+        {s.attribute !== "none" && (
+          <>
+            <div className="sw-label"><span>Attribute colormap</span></div>
+            <Select value={s.attributeColormap} options={COLORMAP_NAMES} onChange={(v) => set("attributeColormap", v)} />
+            {(s.attribute === "rms" || s.attribute === "similarity") && (
+              <Slider label="Window" value={s.attributeWindow} min={5} max={120} unit=" smp" onChange={(v) => set("attributeWindow", v)} />
+            )}
+            <div style={{ fontSize: 10, color: "var(--sw-text-dim)" }}>Attribute view replaces amplitude display.</div>
           </>
         )}
       </Section>
