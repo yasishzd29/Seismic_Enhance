@@ -3,7 +3,6 @@ import { runPipeline } from "../../lib/seismic/pipeline";
 import {
   computeStats,
   gridToImageData,
-  imageToGrid,
   type Grid,
   type TraceStats,
 } from "../../lib/seismic/processing";
@@ -68,69 +67,7 @@ export function SeismicWorkstation() {
     return true;
   }, []);
 
-  // Load image file
-  const loadImageFile = useCallback((file: File) => {
-    if (!checkSize(file)) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 1400;
-        let w = img.width;
-        let h = img.height;
-        if (Math.max(w, h) > maxDim) {
-          const r = maxDim / Math.max(w, h);
-          w = Math.round(w * r);
-          h = Math.round(h * r);
-        }
-        const off = document.createElement("canvas");
-        off.width = w;
-        off.height = h;
-        const ctx = off.getContext("2d")!;
-        ctx.drawImage(img, 0, 0, w, h);
-        const id = ctx.getImageData(0, 0, w, h);
-        const grid = imageToGrid(id);
-        setOriginal(grid);
-        setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
-        setStats(computeStats(grid));
-        setResetSignal((n) => n + 1);
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  }, [checkSize]);
-
-  const loadCsvFile = useCallback((file: File) => {
-    if (!checkSize(file)) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = reader.result as string;
-      const rows = text.trim().split(/\r?\n/).map((r) => r.split(/[,\t;]+/).map(Number));
-      const height = rows.length;
-      const width = Math.max(...rows.map((r) => r.length));
-      const raw = new Float32Array(width * height);
-      let min = Infinity;
-      let max = -Infinity;
-      for (let y = 0; y < height; y++)
-        for (let x = 0; x < width; x++) {
-          const v = rows[y][x] ?? 0;
-          raw[y * width + x] = v;
-          if (v < min) min = v;
-          if (v > max) max = v;
-        }
-      const range = max - min || 1;
-      for (let i = 0; i < raw.length; i++) raw[i] = (raw[i] - min) / range;
-      const grid: Grid = { data: raw, width, height };
-      setOriginal(grid);
-      setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
-      setStats(computeStats(grid));
-      setResetSignal((n) => n + 1);
-    };
-    reader.readAsText(file);
-  }, [checkSize]);
-
+  // Load SEG-Y file
   const loadSegyFile = useCallback((file: File) => {
     if (!checkSize(file)) return;
     setFileName(file.name);
@@ -162,13 +99,16 @@ export function SeismicWorkstation() {
     reader.readAsArrayBuffer(file);
   }, [checkSize]);
 
+
   const handleFile = useCallback(
     (file: File) => {
-      if (/\.(seg?y|sgy)$/i.test(file.name)) loadSegyFile(file);
-      else if (/\.(csv|txt|asc)$/i.test(file.name)) loadCsvFile(file);
-      else loadImageFile(file);
+      if (/\.(seg?y|sgy|sg8)$/i.test(file.name)) {
+        loadSegyFile(file);
+      } else {
+        alert("Only SEG-Y files (.segy, .sgy, .sg8) are supported.");
+      }
     },
-    [loadCsvFile, loadImageFile, loadSegyFile],
+    [loadSegyFile],
   );
 
 
@@ -258,7 +198,13 @@ export function SeismicWorkstation() {
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+    if (file) {
+      if (/\.(seg?y|sgy|sg8)$/i.test(file.name)) {
+        handleFile(file);
+      } else {
+        alert("Only SEG-Y files (.segy, .sgy, .sg8) are supported.");
+      }
+    }
   };
 
   return (
@@ -287,11 +233,11 @@ export function SeismicWorkstation() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/tiff,.csv,.txt,.asc,.segy,.sgy,.sg8"
+          accept=".segy,.sgy,.sg8"
           style={{ display: "none" }}
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
         />
-        <button className="sw-btn sw-btn-accent" onClick={() => fileInputRef.current?.click()}>Upload Section</button>
+        <button className="sw-btn sw-btn-accent" onClick={() => fileInputRef.current?.click()}>Upload SEG-Y</button>
         <button className="sw-btn" onClick={exportView} disabled={!processed}>Export View</button>
         <button className="sw-btn" onClick={exportEnhanced} disabled={!processed}>Export Enhanced</button>
         <button className="sw-btn" onClick={exportNoiseMap} disabled={!original}>Export Noise Map</button>
