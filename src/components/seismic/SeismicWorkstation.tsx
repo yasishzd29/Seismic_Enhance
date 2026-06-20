@@ -99,66 +99,6 @@ export function SeismicWorkstation() {
     reader.readAsArrayBuffer(file);
   }, [checkSize]);
 
-  const loadCsvFile = useCallback((file: File) => {
-    if (!checkSize(file)) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = reader.result as string;
-      const rows = text.trim().split(/\r?\n/).map((r) => r.split(/[,\t;]+/).map(Number));
-      const height = rows.length;
-      const width = Math.max(...rows.map((r) => r.length));
-      const raw = new Float32Array(width * height);
-      let min = Infinity;
-      let max = -Infinity;
-      for (let y = 0; y < height; y++)
-        for (let x = 0; x < width; x++) {
-          const v = rows[y][x] ?? 0;
-          raw[y * width + x] = v;
-          if (v < min) min = v;
-          if (v > max) max = v;
-        }
-      const range = max - min || 1;
-      for (let i = 0; i < raw.length; i++) raw[i] = (raw[i] - min) / range;
-      const grid: Grid = { data: raw, width, height };
-      setOriginal(grid);
-      setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
-      setStats(computeStats(grid));
-      setResetSignal((n) => n + 1);
-    };
-    reader.readAsText(file);
-  }, [checkSize]);
-
-  const loadSegyFile = useCallback((file: File) => {
-    if (!checkSize(file)) return;
-    setFileName(file.name);
-    setLoading(true);
-    setProgress(0);
-    setLoadMsg("Parsing SEG-Y…");
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const { grid, traces, samples } = parseSegy(reader.result as ArrayBuffer, {
-          maxDim: 4096,
-          onProgress: (pct) => setProgress(pct),
-        });
-        const wasDownsampled = traces < grid.width || samples < grid.height;
-        setLoadMsg(wasDownsampled ? `Loaded (downsampled to ${grid.width}×${grid.height})` : "Loaded");
-        setOriginal(grid);
-        setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
-        setStats(computeStats(grid));
-        setResetSignal((n) => n + 1);
-      } catch (err) {
-        console.error(err);
-        alert(`Failed to read SEG-Y file: ${(err as Error).message}`);
-      } finally {
-        setLoading(false);
-        setProgress(0);
-        setTimeout(() => setLoadMsg(""), 3000);
-      }
-    };
-    reader.readAsArrayBuffer(file);
-  }, [checkSize]);
 
   const handleFile = useCallback(
     (file: File) => {
