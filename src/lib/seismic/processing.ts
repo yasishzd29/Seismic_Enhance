@@ -282,12 +282,12 @@ export const ATTRIBUTE_LABELS: { value: AttributeKind; label: string }[] = [
 // Suggested colormap per attribute for sensible defaults.
 export const ATTRIBUTE_COLORMAP: Record<AttributeKind, string> = {
   none: "Greys",
-  envelope: "Inferno",
+  envelope: "Plasma",
   phase: "Seismic",
   frequency: "Viridis",
   cosphase: "Seismic",
-  sweetness: "Inferno",
-  rms: "Inferno",
+  sweetness: "Plasma",
+  rms: "Plasma",
   similarity: "Greys",
 };
 
