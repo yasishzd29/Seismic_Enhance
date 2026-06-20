@@ -5,6 +5,14 @@ export interface Settings {
   mode: "grey" | "density" | "wiggle";
   colormap: string;
   reverse: boolean;
+  // scale / axes
+  verticalScale: number;
+  horizontalScale: number;
+  showTwtAxis: boolean;
+  showDistanceAxis: boolean;
+  traceSpacing: number; // meters per trace; 0 = blank/unknown
+  distanceUnit: "m" | "km";
+  flipHorizontal: boolean;
   // seismic attributes
   attribute: AttributeKind;
   attributeColormap: string;
@@ -46,6 +54,13 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "grey",
   colormap: "Seismic",
   reverse: false,
+  verticalScale: 1,
+  horizontalScale: 1,
+  showTwtAxis: true,
+  showDistanceAxis: false,
+  traceSpacing: 0,
+  distanceUnit: "m",
+  flipHorizontal: false,
   attribute: "none",
   attributeColormap: "Plasma",
   attributeWindow: 50,
