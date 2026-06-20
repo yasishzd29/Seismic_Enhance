@@ -5,7 +5,7 @@ import type { Pick, Settings } from "./settings";
 interface Viewport {
   originX: number;
   originY: number;
-  scale: number;
+  base: number; // fit-to-panel base scale (1:1)
 }
 
 export interface ReadoutHandlers {
@@ -17,6 +17,8 @@ export function SeismicCanvas({
   original,
   grid,
   settings,
+  set,
+  msPerSample,
   picks,
   setPicks,
   loading,
@@ -28,6 +30,8 @@ export function SeismicCanvas({
   original: ImageData | null;
   grid: Grid | null;
   settings: Settings;
+  set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
+  msPerSample: number;
   picks: Pick[];
   setPicks: (updater: (p: Pick[]) => Pick[]) => void;
   loading: boolean;
@@ -36,10 +40,13 @@ export function SeismicCanvas({
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [vp, setVp] = useState<Viewport>({ originX: 0, originY: 0, scale: 1 });
+  const [vp, setVp] = useState<Viewport>({ originX: 0, originY: 0, base: 1 });
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const activePick = useRef<Pick | null>(null);
   const [, force] = useState(0);
+
+  const sx = vp.base * settings.horizontalScale;
+  const sy = vp.base * settings.verticalScale;
 
   // fit to panel when a new image loads or reset requested
   useEffect(() => {
@@ -50,7 +57,7 @@ export function SeismicCanvas({
     setVp({
       originX: (w - processed.width * scale) / 2,
       originY: (h - processed.height * scale) / 2,
-      scale,
+      base: scale,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [processed?.width, processed?.height, resetViewSignal]);
@@ -74,6 +81,20 @@ export function SeismicCanvas({
     off.height = processed.height;
     off.getContext("2d")!.putImageData(processed, 0, 0);
 
+    const flip = settings.flipHorizontal;
+    const imgW = processed.width;
+    const drawImageFlipped = (src: CanvasImageSource, w: number, h: number) => {
+      if (flip) {
+        ctx.save();
+        ctx.translate(vp.originX + w, vp.originY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(src, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(src, vp.originX, vp.originY, w, h);
+      }
+    };
+
     ctx.imageSmoothingEnabled = false;
     if (settings.compare && original) {
       const offO = document.createElement("canvas");
@@ -85,13 +106,13 @@ export function SeismicCanvas({
       ctx.beginPath();
       ctx.rect(0, 0, midX, H);
       ctx.clip();
-      ctx.drawImage(offO, vp.originX, vp.originY, original.width * vp.scale, original.height * vp.scale);
+      ctx.drawImage(offO, vp.originX, vp.originY, original.width * sx, original.height * sy);
       ctx.restore();
       ctx.save();
       ctx.beginPath();
       ctx.rect(midX, 0, W - midX, H);
       ctx.clip();
-      ctx.drawImage(off, vp.originX, vp.originY, processed.width * vp.scale, processed.height * vp.scale);
+      ctx.drawImage(off, vp.originX, vp.originY, processed.width * sx, processed.height * sy);
       ctx.restore();
       ctx.strokeStyle = "#f78166";
       ctx.beginPath();
@@ -103,13 +124,13 @@ export function SeismicCanvas({
       ctx.fillText("RAW", 8, 16);
       ctx.fillText("ENHANCED", midX + 8, 16);
     } else {
-      ctx.drawImage(off, vp.originX, vp.originY, processed.width * vp.scale, processed.height * vp.scale);
+      drawImageFlipped(off, imgW * sx, processed.height * sy);
     }
 
     // draw picks
     const toScreen = (trace: number, time: number) => ({
-      x: vp.originX + trace * vp.scale,
-      y: vp.originY + time * vp.scale,
+      x: vp.originX + (flip ? imgW - trace : trace) * sx,
+      y: vp.originY + time * sy,
     });
     const allPicks = activePick.current ? [...picks, activePick.current] : picks;
     for (const pick of allPicks) {
@@ -143,15 +164,88 @@ export function SeismicCanvas({
         ctx.fillRect(sc.x - 1.5, sc.y - 1.5, 3, 3);
       }
     }
-  }, [processed, original, vp, settings.compare, picks, canvasRef]);
+
+    // ---- Axes (drawn last so they sit on top, re-rendered cleanly each frame) ----
+    if (!settings.compare) {
+      const imgTop = vp.originY;
+      const imgBottom = vp.originY + processed.height * sy;
+      const imgLeft = vp.originX;
+      const imgRight = vp.originX + imgW * sx;
+      ctx.font = "10px JetBrains Mono";
+      ctx.lineWidth = 1;
+
+      // TWT axis (horizontal gridlines + ms labels on the left)
+      if (settings.showTwtAxis) {
+        const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+        const msPerPx = msPerSample / sy;
+        let stepMs = nice[nice.length - 1];
+        for (const n of nice) { if (n / msPerPx >= 48) { stepMs = n; break; } }
+        const totalMs = processed.height * msPerSample;
+        ctx.strokeStyle = "rgba(139,148,158,0.25)";
+        ctx.fillStyle = "#8b949e";
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        for (let t = 0; t <= totalMs + 0.5; t += stepMs) {
+          const y = imgTop + (t / msPerSample) * sy;
+          if (y < imgTop - 1 || y > imgBottom + 1) continue;
+          ctx.beginPath();
+          ctx.moveTo(imgLeft, y);
+          ctx.lineTo(imgRight, y);
+          ctx.stroke();
+          ctx.fillStyle = "#0d1117";
+          ctx.fillRect(imgLeft + 1, y - 6, 42, 12);
+          ctx.fillStyle = "#8b949e";
+          ctx.fillText(`${Math.round(t)} ms`, imgLeft + 3, y);
+        }
+      }
+
+      // Distance / trace axis (vertical gridlines + labels on the bottom)
+      const hasDist = settings.showDistanceAxis && settings.traceSpacing > 0;
+      if (settings.showDistanceAxis) {
+        ctx.strokeStyle = "rgba(139,148,158,0.2)";
+        ctx.textBaseline = "bottom";
+        ctx.textAlign = "center";
+        const niceT = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+        const tracePerPx = 1 / sx;
+        let stepT = niceT[niceT.length - 1];
+        for (const n of niceT) { if (n / tracePerPx >= 60) { stepT = n; break; } }
+        for (let tr = 0; tr <= imgW; tr += stepT) {
+          const x = imgLeft + (flip ? imgW - tr : tr) * sx;
+          if (x < imgLeft - 1 || x > imgRight + 1) continue;
+          ctx.beginPath();
+          ctx.moveTo(x, imgTop);
+          ctx.lineTo(x, imgBottom);
+          ctx.stroke();
+          let label: string;
+          if (hasDist) {
+            const d = tr * settings.traceSpacing;
+            label = settings.distanceUnit === "km" ? `${(d / 1000).toFixed(2)}` : `${Math.round(d)}`;
+          } else {
+            label = `${tr}`;
+          }
+          const ly = Math.min(imgBottom, H) - 2;
+          ctx.fillStyle = "#0d1117";
+          ctx.fillRect(x - 22, ly - 11, 44, 12);
+          ctx.fillStyle = "#8b949e";
+          ctx.fillText(label, x, ly);
+        }
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8b949e";
+        const unitLabel = hasDist ? `Distance (${settings.distanceUnit})` : "Trace #";
+        ctx.fillText(unitLabel, imgLeft + 3, Math.min(imgBottom, H) - 16);
+      }
+    }
+  }, [processed, original, vp, sx, sy, settings, picks, canvasRef, msPerSample]);
 
   const imgCoords = (clientX: number, clientY: number) => {
     const rect = wrapRef.current!.getBoundingClientRect();
     const px = clientX - rect.left;
     const py = clientY - rect.top;
+    const rawTrace = Math.round((px - vp.originX) / sx);
+    const imgW = processed ? processed.width : 0;
     return {
-      trace: Math.round((px - vp.originX) / vp.scale),
-      time: Math.round((py - vp.originY) / vp.scale),
+      trace: settings.flipHorizontal ? imgW - rawTrace : rawTrace,
+      time: Math.round((py - vp.originY) / sy),
     };
   };
 
@@ -161,14 +255,19 @@ export function SeismicCanvas({
     const cx = e.clientX - rect.left;
     const cy = e.clientY - rect.top;
     const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    setVp((v) => {
-      const ns = Math.max(0.05, Math.min(40, v.scale * factor));
-      return {
-        scale: ns,
-        originX: cx - (cx - v.originX) * (ns / v.scale),
-        originY: cy - (cy - v.originY) * (ns / v.scale),
-      };
-    });
+    if (e.ctrlKey || e.metaKey) {
+      // vertical zoom, centered on cursor TWT
+      const nv = Math.max(0.1, Math.min(20, settings.verticalScale * factor));
+      const ratio = nv / settings.verticalScale;
+      setVp((v) => ({ ...v, originY: cy - (cy - v.originY) * ratio }));
+      set("verticalScale", nv);
+    } else {
+      // horizontal zoom, centered on cursor trace
+      const nh = Math.max(0.1, Math.min(20, settings.horizontalScale * factor));
+      const ratio = nh / settings.horizontalScale;
+      setVp((v) => ({ ...v, originX: cx - (cx - v.originX) * ratio }));
+      set("horizontalScale", nh);
+    }
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {

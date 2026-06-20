@@ -1,6 +1,6 @@
 import { COLORMAP_NAMES } from "../../lib/seismic/colormaps";
 import { ATTRIBUTE_COLORMAP, ATTRIBUTE_LABELS } from "../../lib/seismic/processing";
-import { Radio, Section, Select, Slider, Toggle } from "./controls";
+import { NumberField, Radio, ScaleField, Section, Select, Slider, Toggle } from "./controls";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 
 export function LeftPanel({
@@ -10,6 +10,10 @@ export function LeftPanel({
   onResetFilters,
   onClearPicks,
   onExportPicks,
+  onResetVertical,
+  onResetHorizontal,
+  onFitBoth,
+  lineLength,
 }: {
   s: Settings;
   set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
@@ -17,9 +21,36 @@ export function LeftPanel({
   onResetFilters: () => void;
   onClearPicks: () => void;
   onExportPicks: () => void;
+  onResetVertical: () => void;
+  onResetHorizontal: () => void;
+  onFitBoth: () => void;
+  lineLength: string | null;
 }) {
   return (
     <div className="sw-panel" style={{ width: 280, flexShrink: 0 }}>
+      <Section title="Display / Scale" accent>
+        <ScaleField label="Vertical Scale" value={s.verticalScale} min={0.1} max={20} onChange={(v) => set("verticalScale", v)} />
+        <button className="sw-btn" onClick={onResetVertical}>Reset Vertical</button>
+        <ScaleField label="Horizontal Scale" value={s.horizontalScale} min={0.1} max={20} onChange={(v) => set("horizontalScale", v)} />
+        <button className="sw-btn" onClick={onResetHorizontal}>Reset Horizontal</button>
+        <button className="sw-btn sw-btn-accent" onClick={onFitBoth}>Reset Both / Fit to Window</button>
+        <Toggle label="Flip Horizontally (L ⇄ R)" value={s.flipHorizontal} onChange={(v) => set("flipHorizontal", v)} />
+        <div style={{ fontSize: 10, color: "var(--sw-text-dim)" }}>Scroll = horizontal zoom · Ctrl + scroll = vertical zoom (centered on cursor).</div>
+
+        <Toggle label="Show TWT Axis" value={s.showTwtAxis} onChange={(v) => set("showTwtAxis", v)} />
+        <Toggle label="Show Distance Axis" value={s.showDistanceAxis} onChange={(v) => set("showDistanceAxis", v)} />
+        {s.showDistanceAxis && (
+          <>
+            <NumberField label="Trace/CDP Spacing (m)" value={s.traceSpacing} placeholder="e.g. 25" onChange={(v) => set("traceSpacing", v)} />
+            <div className="sw-label"><span>Distance unit</span></div>
+            <Select value={s.distanceUnit} options={["m", "km"]} onChange={(v) => set("distanceUnit", v as Settings["distanceUnit"])} />
+            <div style={{ fontSize: 10, color: "var(--sw-text-dim)" }}>
+              {lineLength ? `Line length: ${lineLength}` : "Enter spacing to compute distance & line length."}
+            </div>
+          </>
+        )}
+      </Section>
+
       <Section title="Display Mode">
         <Radio
           value={s.mode}
