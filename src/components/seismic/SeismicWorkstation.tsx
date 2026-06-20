@@ -49,6 +49,7 @@ export function SeismicWorkstation() {
   const [help, setHelp] = useState(false);
   const [fileName, setFileName] = useState<string>("");
   const [resetSignal, setResetSignal] = useState(0);
+  const [msPerSample, setMsPerSample] = useState(1);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const snrCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -77,12 +78,13 @@ export function SeismicWorkstation() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const { grid, traces, samples } = parseSegy(reader.result as ArrayBuffer, {
+        const { grid, traces, samples, msPerSample: mps } = parseSegy(reader.result as ArrayBuffer, {
           maxDim: 4096,
           onProgress: (pct) => setProgress(pct),
         });
         const wasDownsampled = traces < grid.width || samples < grid.height;
         setLoadMsg(wasDownsampled ? `Loaded (downsampled to ${grid.width}×${grid.height})` : "Loaded");
+        setMsPerSample(mps);
         setOriginal(grid);
         setOriginalImg(gridToImageData(grid, { mode: "grey", colormap: "Greys", reverse: false }));
         setStats(computeStats(grid));
@@ -194,6 +196,12 @@ export function SeismicWorkstation() {
     if (original) setStats(computeStats(original));
   }, [original]);
 
+  const lineLength = useMemo(() => {
+    if (!original || !settings.showDistanceAxis || settings.traceSpacing <= 0) return null;
+    const meters = original.width * settings.traceSpacing;
+    return settings.distanceUnit === "km" ? `${(meters / 1000).toFixed(2)} km` : `${Math.round(meters)} m`;
+  }, [original, settings.showDistanceAxis, settings.traceSpacing, settings.distanceUnit]);
+
   // drag & drop
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -284,6 +292,10 @@ export function SeismicWorkstation() {
           onResetFilters={resetFilters}
           onClearPicks={() => setPicks([])}
           onExportPicks={exportPicks}
+          onResetVertical={() => set("verticalScale", 1)}
+          onResetHorizontal={() => set("horizontalScale", 1)}
+          onFitBoth={() => { set("verticalScale", 1); set("horizontalScale", 1); setResetSignal((n) => n + 1); }}
+          lineLength={lineLength}
         />
         <div style={{ flex: 1, display: "flex", padding: 8, minWidth: 0 }}>
           <SeismicCanvas
@@ -291,6 +303,8 @@ export function SeismicWorkstation() {
             original={originalImg}
             grid={original}
             settings={settings}
+            set={set}
+            msPerSample={msPerSample}
             picks={picks}
             setPicks={(updater) => setPicks(updater)}
             loading={loading}
