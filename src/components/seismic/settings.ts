@@ -1,8 +1,14 @@
+import type { AttributeKind } from "../../lib/seismic/processing";
+
 export interface Settings {
   // display
   mode: "grey" | "density" | "wiggle";
   colormap: string;
   reverse: boolean;
+  // seismic attributes
+  attribute: AttributeKind;
+  attributeColormap: string;
+  attributeWindow: number;
   // gain
   agc: boolean;
   agcWindow: number;
@@ -40,6 +46,9 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "grey",
   colormap: "Seismic",
   reverse: false,
+  attribute: "none",
+  attributeColormap: "Plasma",
+  attributeWindow: 50,
   agc: false,
   agcWindow: 50,
   clipPct: 1,
