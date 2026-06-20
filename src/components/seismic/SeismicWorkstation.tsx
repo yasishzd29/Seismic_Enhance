@@ -339,6 +339,11 @@ export function SeismicWorkstation() {
           Amplitude: <span style={{ color: "var(--sw-text)" }}>{readout ? readout.amp.toFixed(3) : "—"}</span>
         </span>
         <div style={{ flex: 1 }} />
+        {lineLength && (
+          <span style={{ color: "var(--sw-text-dim)" }}>
+            Line length: <span style={{ color: "var(--sw-text)" }}>{lineLength}</span>
+          </span>
+        )}
         <span style={{ color: "var(--sw-text-dim)" }}>
           {settings.horizonMode ? "● HORIZON MODE" : settings.faultMode ? "● FAULT MODE" : "scroll = zoom · drag = pan"}
         </span>
