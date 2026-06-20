@@ -248,8 +248,8 @@ export function SeismicCanvas({
           }}
         >
           <div style={{ fontSize: 32 }}>⛰</div>
-          <div>Drop a seismic section image here, or use the upload button</div>
-          <div className="sw-mono" style={{ fontSize: 11 }}>PNG · JPEG · TIFF · CSV traces</div>
+          <div>Drop a SEG-Y file here, or use the upload button</div>
+          <div className="sw-mono" style={{ fontSize: 11 }}>SEGY · SGY · SG8</div>
         </div>
       )}
       {loading && (
