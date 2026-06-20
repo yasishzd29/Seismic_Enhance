@@ -17,6 +17,7 @@ function ibmToFloat(view: DataView, offset: number): number {
 export interface SegyResult {
   grid: Grid;
   sampleIntervalUs: number; // microseconds
+  msPerSample: number; // effective ms per output sample (after downsampling)
   traces: number;
   samples: number;
 }
@@ -98,6 +99,7 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
   return {
     grid: { data, width: outTraces, height: outSamples },
     sampleIntervalUs,
+    msPerSample: (sampleIntervalUs / 1000) * sampleStep,
     traces: outTraces,
     samples: outSamples,
   };
