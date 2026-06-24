@@ -258,17 +258,30 @@ export function SeismicCanvas({
     const cy = e.clientY - rect.top;
     const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
     if (e.ctrlKey || e.metaKey) {
-      // vertical zoom, centered on cursor TWT
+      // vertical-only zoom, centered on cursor TWT
       const nv = Math.max(0.1, Math.min(20, settings.verticalScale * factor));
       const ratio = nv / settings.verticalScale;
       setVp((v) => ({ ...v, originY: cy - (cy - v.originY) * ratio }));
       set("verticalScale", nv);
-    } else {
-      // horizontal zoom, centered on cursor trace
+    } else if (e.shiftKey) {
+      // horizontal-only zoom, centered on cursor trace
       const nh = Math.max(0.1, Math.min(20, settings.horizontalScale * factor));
       const ratio = nh / settings.horizontalScale;
       setVp((v) => ({ ...v, originX: cx - (cx - v.originX) * ratio }));
       set("horizontalScale", nh);
+    } else {
+      // uniform zoom in/out on both axes, centered on cursor
+      const nh = Math.max(0.1, Math.min(20, settings.horizontalScale * factor));
+      const nv = Math.max(0.1, Math.min(20, settings.verticalScale * factor));
+      const rh = nh / settings.horizontalScale;
+      const rv = nv / settings.verticalScale;
+      setVp((v) => ({
+        ...v,
+        originX: cx - (cx - v.originX) * rh,
+        originY: cy - (cy - v.originY) * rv,
+      }));
+      set("horizontalScale", nh);
+      set("verticalScale", nv);
     }
   };
 
