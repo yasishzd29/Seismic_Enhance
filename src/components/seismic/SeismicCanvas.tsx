@@ -193,9 +193,11 @@ export function SeismicCanvas({
           ctx.lineTo(imgRight, y);
           ctx.stroke();
           ctx.fillStyle = "#0d1117";
-          ctx.fillRect(imgLeft + 1, y - 6, 42, 12);
+          ctx.fillRect(imgLeft + 1, y - 6, 44, 12);
           ctx.fillStyle = "#8b949e";
-          ctx.fillText(`${Math.round(t)} ms`, imgLeft + 3, y);
+          const sec = t / 1000;
+          const secLabel = stepMs >= 1000 ? `${Math.round(sec)} s` : `${sec.toFixed(stepMs >= 100 ? 1 : 2)} s`;
+          ctx.fillText(secLabel, imgLeft + 3, y);
         }
       }
 
