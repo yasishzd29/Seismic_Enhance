@@ -199,7 +199,7 @@ export function SeismicCanvas({
         }
       }
 
-      // Distance / trace axis (vertical gridlines + labels on the bottom)
+      // Distance / trace axis (vertical gridlines + labels on the TOP)
       const hasDist = settings.showDistanceAxis && settings.traceSpacing > 0;
       if (settings.showDistanceAxis) {
         ctx.strokeStyle = "rgba(139,148,158,0.2)";
@@ -223,7 +223,7 @@ export function SeismicCanvas({
           } else {
             label = `${tr}`;
           }
-          const ly = Math.min(imgBottom, H) - 2;
+          const ly = Math.max(12, imgTop - 4);
           ctx.fillStyle = "#0d1117";
           ctx.fillRect(x - 22, ly - 11, 44, 12);
           ctx.fillStyle = "#8b949e";
@@ -232,7 +232,7 @@ export function SeismicCanvas({
         ctx.textAlign = "left";
         ctx.fillStyle = "#8b949e";
         const unitLabel = hasDist ? `Distance (${settings.distanceUnit})` : "Trace #";
-        ctx.fillText(unitLabel, imgLeft + 3, Math.min(imgBottom, H) - 16);
+        ctx.fillText(unitLabel, imgLeft + 3, Math.max(24, imgTop - 18));
       }
     }
   }, [processed, original, vp, sx, sy, settings, picks, canvasRef, msPerSample]);
