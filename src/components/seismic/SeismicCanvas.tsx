@@ -193,13 +193,15 @@ export function SeismicCanvas({
           ctx.lineTo(imgRight, y);
           ctx.stroke();
           ctx.fillStyle = "#0d1117";
-          ctx.fillRect(imgLeft + 1, y - 6, 42, 12);
+          ctx.fillRect(imgLeft + 1, y - 6, 44, 12);
           ctx.fillStyle = "#8b949e";
-          ctx.fillText(`${Math.round(t)} ms`, imgLeft + 3, y);
+          const sec = t / 1000;
+          const secLabel = stepMs >= 1000 ? `${Math.round(sec)} s` : `${sec.toFixed(stepMs >= 100 ? 1 : 2)} s`;
+          ctx.fillText(secLabel, imgLeft + 3, y);
         }
       }
 
-      // Distance / trace axis (vertical gridlines + labels on the bottom)
+      // Distance / trace axis (vertical gridlines + labels on the TOP)
       const hasDist = settings.showDistanceAxis && settings.traceSpacing > 0;
       if (settings.showDistanceAxis) {
         ctx.strokeStyle = "rgba(139,148,158,0.2)";
@@ -223,7 +225,7 @@ export function SeismicCanvas({
           } else {
             label = `${tr}`;
           }
-          const ly = Math.min(imgBottom, H) - 2;
+          const ly = Math.max(12, imgTop - 4);
           ctx.fillStyle = "#0d1117";
           ctx.fillRect(x - 22, ly - 11, 44, 12);
           ctx.fillStyle = "#8b949e";
@@ -232,7 +234,7 @@ export function SeismicCanvas({
         ctx.textAlign = "left";
         ctx.fillStyle = "#8b949e";
         const unitLabel = hasDist ? `Distance (${settings.distanceUnit})` : "Trace #";
-        ctx.fillText(unitLabel, imgLeft + 3, Math.min(imgBottom, H) - 16);
+        ctx.fillText(unitLabel, imgLeft + 3, Math.max(24, imgTop - 18));
       }
     }
   }, [processed, original, vp, sx, sy, settings, picks, canvasRef, msPerSample]);
@@ -256,17 +258,30 @@ export function SeismicCanvas({
     const cy = e.clientY - rect.top;
     const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
     if (e.ctrlKey || e.metaKey) {
-      // vertical zoom, centered on cursor TWT
+      // vertical-only zoom, centered on cursor TWT
       const nv = Math.max(0.1, Math.min(20, settings.verticalScale * factor));
       const ratio = nv / settings.verticalScale;
       setVp((v) => ({ ...v, originY: cy - (cy - v.originY) * ratio }));
       set("verticalScale", nv);
-    } else {
-      // horizontal zoom, centered on cursor trace
+    } else if (e.shiftKey) {
+      // horizontal-only zoom, centered on cursor trace
       const nh = Math.max(0.1, Math.min(20, settings.horizontalScale * factor));
       const ratio = nh / settings.horizontalScale;
       setVp((v) => ({ ...v, originX: cx - (cx - v.originX) * ratio }));
       set("horizontalScale", nh);
+    } else {
+      // uniform zoom in/out on both axes, centered on cursor
+      const nh = Math.max(0.1, Math.min(20, settings.horizontalScale * factor));
+      const nv = Math.max(0.1, Math.min(20, settings.verticalScale * factor));
+      const rh = nh / settings.horizontalScale;
+      const rv = nv / settings.verticalScale;
+      setVp((v) => ({
+        ...v,
+        originX: cx - (cx - v.originX) * rh,
+        originY: cy - (cy - v.originY) * rv,
+      }));
+      set("horizontalScale", nh);
+      set("verticalScale", nv);
     }
   };
 
