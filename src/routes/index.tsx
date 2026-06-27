@@ -4,9 +4,9 @@ import { SeismicWorkstation } from "../components/seismic/SeismicWorkstation";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SeisScope — Seismic Profile Enhancement & Interpretation" },
+      { title: "SeismicEnhance — Seismic Profile Enhancement & Interpretation" },
       { name: "description", content: "Load, enhance, and interpret 2D seismic reflection profiles: noise diagnostics, structure-oriented filtering, and horizon/fault picking — all client-side." },
-      { property: "og:title", content: "SeisScope — Seismic Profile Enhancement & Interpretation" },
+      { property: "og:title", content: "SeismicEnhance — Seismic Profile Enhancement & Interpretation" },
       { property: "og:description", content: "A browser-based seismic interpretation workstation for noise analysis, enhancement filtering, and structural picking." },
     ],
   }),

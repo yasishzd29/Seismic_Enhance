@@ -230,7 +230,7 @@ export function SeismicWorkstation() {
         }}
       >
         <span style={{ fontWeight: 600, fontSize: 14, letterSpacing: "0.02em" }}>
-          <span style={{ color: "var(--sw-accent)" }}>◢</span> SeisScope
+          <span style={{ color: "var(--sw-accent)" }}>◢</span> SeismicEnhance
           <span style={{ color: "var(--sw-text-dim)", fontWeight: 400, fontSize: 11, marginLeft: 8 }}>
             Profile Enhancement & Interpretation
           </span>
