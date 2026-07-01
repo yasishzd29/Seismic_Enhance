@@ -1,12 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-  Scripts,
-} from "@tanstack/react-router";
+import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -44,9 +37,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -77,18 +68,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "google-site-verification", content: "ZPc_pnzdPpFrCO7iUtyBlcGVchJvu23ZddAqIEMyWVA" },
       { title: "Enhance your Seismic profile" },
-      { name: "description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
+      {
+        name: "description",
+        content:
+          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Enhance your Seismic profile" },
-      { property: "og:description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
+      {
+        property: "og:description",
+        content:
+          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Enhance your Seismic profile" },
-      { name: "twitter:description", content: "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275" },
+      {
+        name: "twitter:description",
+        content:
+          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/07fb4ced-b271-4a3f-9297-77d328e06275",
+      },
     ],
     links: [
       {
