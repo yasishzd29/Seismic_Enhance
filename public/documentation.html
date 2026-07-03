@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeismicEnhance — Complete Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+
+  <style>
+    /* DESIGN TOKENS */
+    :root {
+      --navy:      #0C1929;
+      --navy-mid:  #15293E;
+      --navy-lt:   #1E3D5A;
+      --teal:      #00998A;
+      --teal-lt:   #00C4B2;
+      --teal-bg:   #E6F7F5;
+      --gold:      #C27A08;
+      --gold-bg:   #FFF8E8;
+      --red:       #BC3A2B;
+      --red-bg:    #FEF0EE;
+      --bg:        #F4F7FB;
+      --white:     #FFFFFF;
+      --text:      #182536;
+      --muted:     #596E82;
+      --border:    #D5E1EC;
+      --stripe:    #ECF2F8;
+      --code-bg:   #0C1929;
+      --sidebar-w: 272px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.74;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-w);
+      background: var(--navy);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      scrollbar-width: thin;
+      scrollbar-color: var(--navy-lt) transparent;
+    }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--navy-lt); border-radius: 2px; }
+
+    .sb-brand {
+      padding: 26px 22px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sb-logo { font-family: 'IBM Plex Serif', serif; font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -.3px; }
+    .sb-sub { font-size: 10px; font-weight: 600; letter-spacing: 1.9px; text-transform: uppercase; color: var(--teal-lt); margin-top: 3px; }
+
+    .sb-trace {
+      padding: 12px 22px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .sb-trace svg { display: block; width: 100%; }
+
+    .sb-nav { flex: 1; padding: 6px 0 28px; }
+    .sb-cat {
+      font-size: 9.5px; font-weight: 600;
+      letter-spacing: 1.8px; text-transform: uppercase;
+      color: rgba(0,196,178,.65);
+      padding: 15px 22px 4px;
+    }
+    .sb-nav a {
+      display: block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(255,255,255,.58);
+      text-decoration: none;
+      padding: 5px 22px;
+      border-left: 2px solid transparent;
+      transition: color .12s, border-color .12s, background .12s;
+    }
+    .sb-nav a:hover { color: rgba(255,255,255,.9); background: rgba(255,255,255,.04); }
+    .sb-nav a.active { color: var(--teal-lt); border-left-color: var(--teal); background: rgba(0,153,138,.1); }
+    .sb-nav a.sub { padding-left: 38px; font-size: 12px; }
+
+    /* MAIN CONTENT */
+    .main { margin-left: var(--sidebar-w); flex: 1; }
+    .content { max-width: 900px; padding: 52px 58px 90px; margin: 0 auto; }
+
+    /* TYPOGRAPHY */
+    h1, h2, h3 { font-family: 'IBM Plex Serif', serif; color: var(--navy); line-height: 1.3; }
+    h4 { font-family: 'IBM Plex Sans', sans-serif; color: var(--navy); line-height: 1.35; }
+
+    .eyebrow {
+      font-size: 10px; font-weight: 600; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--teal); margin-bottom: 9px;
+    }
+
+    .sec { margin-top: 58px; padding-top: 20px; border-top: 1px solid var(--border); scroll-margin-top: 20px; }
+    .sec:first-of-type { border-top: none; margin-top: 0; }
+
+    h2.sec-h { font-size: 26px; font-weight: 600; letter-spacing: -.45px; margin-bottom: 18px; scroll-margin-top: 20px; }
+    h3.sub-h { font-size: 18px; font-weight: 600; margin-top: 32px; margin-bottom: 12px; scroll-margin-top: 20px; color: var(--navy-lt); }
+    h4.sss-h { font-size: 14.5px; font-weight: 600; margin-top: 22px; margin-bottom: 7px; }
+
+    p { margin-bottom: 14px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol { padding-left: 22px; margin-bottom: 14px; }
+    li { margin-bottom: 5px; }
+    strong { font-weight: 600; color: var(--navy); }
+    em { font-style: italic; }
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    sub, sup { font-size: .77em; }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(140deg, #0C1929 0%, #152D46 52%, #0D2E42 100%);
+      border-radius: 10px;
+      padding: 38px 42px;
+      color: #fff;
+      margin-bottom: 50px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 52%;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 240'%3E%3Cpolyline points='18,120 22,100 26,135 30,90 34,140 38,85 42,125 46,95 50,130 54,88 58,122 62,102 66,128 70,92 74,118 78,108 82,132 86,94 90,126 94,104' fill='none' stroke='%2300C4B2' stroke-width='1.8' opacity='0.13'/%3E%3Cpolyline points='50,120 54,105 58,132 62,96 66,136 70,90 74,124 78,100 82,128 86,94 90,120 94,108 98,130 102,96 106,122 110,112 114,128 118,100 122,126 126,108' fill='none' stroke='%2300C4B2' stroke-width='1.8' opacity='0.10'/%3E%3Cpolyline points='82,120 86,108 90,130 94,98 98,133 102,92 106,125 110,102 114,127 118,96 122,121 126,110 130,129 134,98 138,124 142,114 146,127 150,104 154,125 158,110' fill='none' stroke='%2300C4B2' stroke-width='1.8' opacity='0.07'/%3E%3Cpolyline points='114,120 118,110 122,129 126,100 130,132 134,94 138,124 142,104 146,126 150,98 154,120 158,112 162,128 166,100 170,123 174,114 178,126 182,106 186,124 190,112' fill='none' stroke='%2300C4B2' stroke-width='1.8' opacity='0.05'/%3E%3C/svg%3E") right center / contain no-repeat;
+      pointer-events: none;
+    }
+    .hero-ey { font-size: 10px; font-weight: 600; letter-spacing: 2.2px; text-transform: uppercase; color: var(--teal-lt); margin-bottom: 10px; }
+    .hero h1 { font-family: 'IBM Plex Serif', serif; font-size: 33px; font-weight: 600; color: #fff; letter-spacing: -.6px; margin-bottom: 13px; }
+    .hero-lead { font-size: 15.5px; color: rgba(255,255,255,.67); line-height: 1.67; max-width: 510px; }
+    .hero-tags { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+    .hero-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; padding: 3px 11px;
+      border-radius: 20px;
+      background: rgba(0,196,178,.14);
+      color: var(--teal-lt);
+    }
+
+    /* EQUATION BLOCKS */
+    .eq-wrap {
+      background: var(--teal-bg);
+      border-left: 3px solid var(--teal);
+      border-radius: 0 7px 7px 0;
+      padding: 20px 26px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .eq-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 10px;
+    }
+    .eq-note {
+      font-size: 13px; color: var(--muted);
+      margin-top: 10px; line-height: 1.55;
+    }
+    .eq-wrap .katex-display { margin: 0; }
+
+    .eq-vars {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0,153,138,.2);
+    }
+    .eq-vars-title {
+      font-size: 10.5px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 8px;
+    }
+    .eq-var { display: flex; gap: 10px; font-size: 13px; margin-bottom: 4px; align-items: baseline; }
+    .eq-var-sym { font-family: 'IBM Plex Mono', monospace; color: var(--teal); min-width: 130px; flex-shrink: 0; }
+    .eq-var-def { color: var(--text); }
+
+    /* CODE BLOCKS */
+    pre {
+      background: var(--code-bg);
+      border-radius: 7px;
+      padding: 18px 22px;
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+    pre, pre * {
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.68;
+    }
+    .ct { color: #4E7D78; }
+    .ck { color: #7EC8E3; }
+    .cv { color: #B5F0C8; }
+    .cs { color: #FFD39E; }
+    .cd { color: #A4D4CF; }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px;
+      background: rgba(0,153,138,.1);
+      color: #007A70;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* TABLES */
+    .tbl-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+      font-size: 11.5px;
+      letter-spacing: .45px;
+      text-align: left;
+      padding: 10px 15px;
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: var(--stripe); }
+    tbody td { padding: 9px 15px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    td code { font-size: 12px; }
+
+    /* CALLOUTS */
+    .callout {
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+    }
+    .c-ico { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .c-body { flex: 1; }
+    .c-ttl { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; }
+    .c-body p { font-size: 13.5px; margin: 0; line-height: 1.58; }
+
+    .callout.note { background: #E4F4F2; border-left: 3px solid var(--teal); }
+    .callout.note .c-ttl { color: var(--teal); }
+    .callout.tip  { background: var(--gold-bg); border-left: 3px solid var(--gold); }
+    .callout.tip  .c-ttl { color: var(--gold); }
+    .callout.warn { background: var(--red-bg); border-left: 3px solid var(--red); }
+    .callout.warn .c-ttl { color: var(--red); }
+
+    /* STEPS */
+    .steps { margin: 22px 0; }
+    .step { display: flex; gap: 18px; margin-bottom: 22px; }
+    .step-n {
+      width: 30px; height: 30px;
+      background: var(--teal);
+      color: #fff; font-weight: 600; font-size: 13px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .step-b h4 { font-size: 14.5px; font-weight: 600; margin-bottom: 5px; }
+    .step-b p  { font-size: 14px; margin: 0; }
+
+    /* FEATURE GRID */
+    .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+    .feat-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+    .feat-ico  { font-size: 22px; margin-bottom: 9px; }
+    .feat-ttl  { font-weight: 600; font-size: 14.5px; color: var(--navy); margin-bottom: 5px; }
+    .feat-dsc  { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+    /* REFERENCE BOX */
+    .ref-box { background: var(--navy); color: rgba(255,255,255,.85); border-radius: 9px; padding: 24px 28px; margin: 22px 0; }
+    .ref-box h5 {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px; font-weight: 500;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--teal-lt); margin-bottom: 14px;
+    }
+    .ref-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13.5px; }
+    .ref-row:last-child { border-bottom: none; }
+    .ref-lbl { color: rgba(255,255,255,.5); }
+    .ref-val { font-family: 'IBM Plex Mono', monospace; color: var(--teal-lt); }
+
+    /* BADGES */
+    .badge { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .5px; padding: 2px 8px; border-radius: 20px; }
+    .b-teal  { background: rgba(0,153,138,.13); color: var(--teal); }
+    .b-gold  { background: rgba(194,122,8,.13);  color: var(--gold); }
+    .b-navy  { background: rgba(12,25,41,.1);    color: var(--navy-lt); }
+    .b-red   { background: rgba(188,58,43,.12);  color: var(--red); }
+
+    /* INTERFACE DIAGRAM */
+    .iface-dg { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 18px 0; }
+    .iface-hdr {
+      background: var(--navy-mid);
+      color: var(--teal-lt);
+      padding: 7px 15px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
+    }
+    .iface-body { background: var(--white); padding: 18px; }
+    .iface-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+    .iface-g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+    .iface-panel { border: 1px solid var(--border); border-radius: 5px; padding: 10px 13px; font-size: 12px; line-height: 1.5; }
+    .iface-pt { font-weight: 600; font-size: 9.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+
+    /* FORMULA SUMMARY PANEL */
+    .formula-panel {
+      background: var(--navy);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 24px 0;
+    }
+    .fp-header {
+      background: var(--navy-mid);
+      padding: 12px 24px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: var(--teal-lt);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .fp-body { padding: 20px 24px; }
+    .fp-row {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .fp-row:last-child { border-bottom: none; }
+    .fp-name { font-size: 12px; color: rgba(255,255,255,.45); min-width: 180px; flex-shrink: 0; line-height: 1.5; padding-top: 2px; }
+    .fp-eq   { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--teal-lt); }
+
+    /* GLOSSARY */
+    .gl-item { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .gl-item:last-child { border-bottom: none; }
+    .gl-term { font-family: 'IBM Plex Serif', serif; font-weight: 600; font-size: 15.5px; color: var(--navy); margin-bottom: 3px; }
+    .gl-abbr { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--teal); margin-left: 8px; font-weight: 400; }
+    .gl-def  { font-size: 14px; color: var(--text); line-height: 1.63; }
+
+    /* ABOUT THE AUTHOR */
+    .author-card {
+      display: flex; gap: 32px; align-items: flex-start;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 30px 32px; margin: 22px 0;
+    }
+    .author-avatar {
+      flex-shrink: 0; width: 100px; height: 100px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-lt) 100%);
+      display: flex; align-items: center; justify-content: center;
+      border: 3px solid var(--teal); overflow: hidden;
+    }
+    .author-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .author-initials { font-family: 'IBM Plex Serif', serif; font-size: 30px; font-weight: 600; color: var(--teal-lt); letter-spacing: 1px; }
+    .author-details { flex: 1; }
+    .author-name { font-family: 'IBM Plex Serif', serif; font-size: 22px; font-weight: 600; color: var(--navy); margin-bottom: 4px; letter-spacing: -.3px; }
+    .author-title { font-size: 14px; font-weight: 500; color: var(--teal); margin-bottom: 2px; }
+    .author-inst { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
+    .author-bio { font-size: 14px; line-height: 1.7; color: var(--text); margin-bottom: 18px; }
+    .author-stats { display: flex; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+    .author-stat { text-align: center; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 18px; }
+    .author-stat-num { font-family: 'IBM Plex Serif', serif; font-size: 22px; font-weight: 600; color: var(--navy); line-height: 1; }
+    .author-stat-lbl { font-size: 10.5px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .8px; }
+    .author-expertise { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+    .exp-tag { font-size: 12px; font-weight: 500; background: var(--teal-bg); color: var(--teal); border: 1px solid rgba(0,153,138,.2); border-radius: 20px; padding: 3px 11px; }
+    .author-links { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+    .author-link {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 13px; font-weight: 500; padding: 7px 14px;
+      border-radius: 7px; text-decoration: none;
+      border: 1px solid var(--border); color: var(--text); background: var(--white);
+      transition: all .14s;
+    }
+    .author-link:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-bg); text-decoration: none; }
+    .pub-section-title { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .pub-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .pub-item:last-child { border-bottom: none; }
+    .pub-title { font-size: 13.5px; font-weight: 600; color: var(--navy); margin-bottom: 4px; line-height: 1.45; }
+    .pub-meta { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .pub-journal { color: var(--teal); font-weight: 500; }
+    .pub-year { background: var(--stripe); padding: 1px 7px; border-radius: 10px; }
+    .se-connection {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-lt) 100%);
+      border-radius: 8px; padding: 18px 22px; margin-top: 22px;
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .sc-ico { font-size: 20px; flex-shrink: 0; }
+    .sc-title { font-size: 13px; font-weight: 600; color: var(--teal-lt); margin-bottom: 5px; }
+    .sc-text { font-size: 13px; color: rgba(255,255,255,.65); line-height: 1.6; }
+    @media (max-width: 680px) {
+      .author-card { flex-direction: column; padding: 22px 20px; }
+      .author-avatar { width: 78px; height: 78px; }
+    }
+
+    /* COPYRIGHT BLOCK */
+    .copyright-block {
+      background: var(--navy);
+      border-radius: 10px;
+      padding: 32px 36px;
+      margin: 0 0 28px;
+      display: flex;
+      gap: 36px;
+      align-items: flex-start;
+    }
+    .copyright-left { flex: 1; }
+    .copyright-logo {
+      font-family: 'IBM Plex Serif', serif;
+      font-size: 17px; font-weight: 600;
+      color: #fff; margin-bottom: 6px; letter-spacing: -.2px;
+    }
+    .copyright-line {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px; color: var(--teal-lt);
+      margin-bottom: 16px; letter-spacing: .3px;
+    }
+    .copyright-body {
+      font-size: 13px; color: rgba(255,255,255,.55);
+      line-height: 1.65; margin-bottom: 14px;
+    }
+    .copyright-permitted, .copyright-restricted { margin-top: 16px; margin-bottom: 14px; }
+    .cp-label {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--teal-lt); margin-bottom: 8px;
+    }
+    .cp-label.restricted { color: #E07060; }
+    .cp-items { display: flex; flex-direction: column; gap: 5px; }
+    .cp-item { font-size: 12.5px; color: rgba(255,255,255,.48); line-height: 1.5; padding-left: 2px; }
+    .copyright-contact {
+      font-size: 12px; color: rgba(255,255,255,.36);
+      line-height: 1.6; margin-top: 18px;
+      padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .copyright-contact a { color: var(--teal-lt); }
+    .copyright-seal { width: 90px; flex-shrink: 0; opacity: .85; margin-top: 4px; }
+    .copyright-seal svg { width: 90px; height: 90px; }
+    @media (max-width: 600px) {
+      .copyright-block { flex-direction: column; padding: 24px 22px; gap: 20px; }
+      .copyright-seal { width: 70px; }
+      .copyright-seal svg { width: 70px; height: 70px; }
+    }
+
+    /* MISC */
+    hr.rule { border: none; border-top: 1px solid var(--border); margin: 44px 0; }
+    .footer { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 40px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+
+    /* MOBILE */
+    .menu-btn {
+      display: none;
+      position: fixed; top: 14px; left: 14px;
+      z-index: 200;
+      background: var(--navy); color: #fff;
+      border: none; border-radius: 6px;
+      padding: 7px 12px; font-size: 17px; cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); transition: transform .22s ease; }
+      .sidebar.open { transform: none; }
+      .main { margin-left: 0; }
+      .content { padding: 52px 20px 56px; }
+      .menu-btn { display: block; }
+      .hero h1 { font-size: 25px; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .iface-g2, .iface-g3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <button class="menu-btn" aria-label="Toggle navigation" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" aria-label="Documentation navigation">
+    <div class="sb-brand">
+      <div class="sb-logo">SeismicEnhance</div>
+      <div class="sb-sub">Documentation</div>
+    </div>
+
+    <div class="sb-trace" aria-hidden="true">
+      <svg viewBox="0 0 228 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polyline
+          points="0,15 6,10 12,19 18,7 24,21 30,9 36,17 42,12 48,20 54,8 60,18 66,11 72,19 78,9 84,16 90,21 96,10 102,17 108,13 114,19 120,8 126,17 132,12 138,19 144,9 150,15 156,18 162,12 168,19 174,10 180,16 186,13 192,19 198,9 204,16 210,13 222,15"
+          stroke="#00C4B2" stroke-width="1.6" fill="none" opacity="0.7"/>
+        <polyline
+          points="0,15 6,16 12,14 18,17 24,12 30,18 36,14 42,16 48,13 54,18 60,14 66,16 72,13 78,18 84,11 90,16 96,18 102,13 108,16 114,14 120,18 126,12 132,16 138,14 144,18 150,12 156,16 162,14 168,18 174,12 180,17 186,14 192,18 198,12 204,16 210,14 222,15"
+          stroke="#00C4B2" stroke-width="0.7" fill="none" opacity="0.28"/>
+      </svg>
+    </div>
+
+    <div class="sb-nav">
+      <div class="sb-cat">Overview</div>
+      <a href="#intro">Introduction</a>
+      <a href="#features">Key Features</a>
+
+      <div class="sb-cat">Core Concepts</div>
+      <a href="#concepts">Seismic Traces &amp; SEG-Y</a>
+      <a href="#display-modes" class="sub">Display Modes</a>
+      <a href="#attributes" class="sub">Seismic Attributes</a>
+      <a href="#inst-amp" class="sub">Instantaneous Amplitude</a>
+      <a href="#inst-phase" class="sub">Instantaneous Phase</a>
+      <a href="#inst-freq" class="sub">Instantaneous Frequency</a>
+      <a href="#cosine-phase" class="sub">Cosine of Phase</a>
+      <a href="#sweetness" class="sub">Sweetness</a>
+      <a href="#rms-amp" class="sub">RMS Amplitude</a>
+      <a href="#similarity" class="sub">Similarity (Coherence)</a>
+      <a href="#gain-theory" class="sub">Gain &amp; Amplitude</a>
+      <a href="#noise-theory" class="sub">Noise in Seismic Data</a>
+      <a href="#filter-theory" class="sub">Enhancement Filters</a>
+      <a href="#attr-summary" class="sub">Attribute Summary</a>
+
+      <div class="sb-cat">Using SeismicEnhance</div>
+      <a href="#interface">Interface Overview</a>
+      <a href="#loading">Loading a SEG-Y File</a>
+      <a href="#display-ctrl">Display &amp; Scale Controls</a>
+      <a href="#noise-diag">Noise Diagnostics</a>
+      <a href="#enhancement">Enhancement Workflow</a>
+      <a href="#picks">Horizon &amp; Fault Picks</a>
+      <a href="#export">Export Options</a>
+
+      <div class="sb-cat">Tutorials</div>
+      <a href="#tut1">Tutorial 1 · Marine Enhancement</a>
+      <a href="#tut2">Tutorial 2 · Noise Analysis</a>
+      <a href="#tut3">Tutorial 3 · Structural Picking</a>
+
+      <div class="sb-cat">Reference</div>
+      <a href="#shortcuts">Keyboard Shortcuts</a>
+      <a href="#limits">Limitations &amp; Roadmap</a>
+      <a href="#glossary">Glossary</a>
+      <a href="#author">About the Author</a>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="content">
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-ey">SeismicEnhance &middot; User Documentation</div>
+        <h1>2D Seismic Profile<br>Enhancement &amp; Interpretation</h1>
+        <p class="hero-lead">A complete reference for SeismicEnhance — a browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles. Noise diagnostics, structure-oriented filtering, seismic attributes, and horizon and fault picking, all client-side with no installation required.</p>
+        <div class="hero-tags">
+          <span class="hero-tag">Browser-based</span>
+          <span class="hero-tag">No install required</span>
+          <span class="hero-tag">Client-side processing</span>
+          <span class="hero-tag">SEG-Y / SGY / SG8</span>
+          <span class="hero-tag">Structure-oriented filtering</span>
+          <span class="hero-tag">Seismic attributes</span>
+        </div>
+      </div>
+
+      <!-- INTRODUCTION -->
+      <div class="sec" id="intro">
+        <h2 class="sec-h">Introduction</h2>
+        <p>Two-dimensional seismic reflection profiles are the primary imaging tool in exploration geoscience, crustal studies, and academic research. Raw seismic data in SEG-Y format carries a wealth of information, but making that information accessible requires careful control of amplitude display, noise suppression, and attribute extraction before any reliable geological interpretation can begin.</p>
+        <p>SeismicEnhance provides a complete, browser-based seismic interpretation workstation built around this pre-interpretation workflow. A SEG-Y file is loaded directly into the browser — no server upload, no data transfer, no external dependency. From there, the interpreter controls every aspect of the display and enhancement pipeline: gain correction, noise diagnostics, structure-oriented filtering, attribute overlays, and horizon and fault picking with CSV export.</p>
+        <p>The tool is designed to be transparent and auditable. Every processing step is exposed through a clear control panel, and the original data is always preserved — the enhanced version and the original can be compared side-by-side at any point using the built-in Compare view. This documentation explains both how to use the tool and the geophysical principles behind each processing option.</p>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Who is SeismicEnhance for?</div>
+            <p>Exploration geophysicists, seismic interpreters, petroleum geologists, crustal researchers, and geoscience students who need rapid, reproducible 2D seismic display, enhancement, and picking without commercial software licences or workstation installations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEY FEATURES -->
+      <div class="sec" id="features">
+        <h2 class="sec-h">Key Features</h2>
+        <div class="feat-grid">
+          <div class="feat-card">
+            <div class="feat-ico">&#128229;</div>
+            <div class="feat-ttl">Client-Side SEG-Y Loading</div>
+            <div class="feat-dsc">Drag and drop or upload SEG-Y, SGY, and SG8 files. All processing runs in the browser — no data leaves your machine. Supports standard 2D marine and land profiles.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#128444;&#65039;</div>
+            <div class="feat-ttl">Multi-Mode Seismic Display</div>
+            <div class="feat-dsc">Choose between Greyscale, Variable Density (color-mapped amplitude), and Wiggle with Variable Area Fill. Independent vertical and horizontal scale controls with drag-and-pan navigation.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#128200;</div>
+            <div class="feat-ttl">Instantaneous Attribute Suite</div>
+            <div class="feat-dsc">Compute and overlay seven seismic attributes derived from the Hilbert transform: instantaneous amplitude, phase, frequency, cosine of phase, sweetness, RMS amplitude, and similarity (coherence).</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#128268;</div>
+            <div class="feat-ttl">Noise Diagnostics</div>
+            <div class="feat-dsc">Dedicated noise analysis panel with noise highlight mode, frequency decomposition RGB visualization, incoherent noise amplifier, and trace envelope overlay for systematic noise characterization.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#9881;&#65039;</div>
+            <div class="feat-ttl">Enhancement Filters</div>
+            <div class="feat-dsc">Three-stage enhancement pipeline: median filter for spike and burst noise removal, structure-oriented filtering (SOF) for along-dip smoothing, and reflector sharpening for improved event resolution.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#128204;</div>
+            <div class="feat-ttl">Horizon &amp; Fault Picking</div>
+            <div class="feat-dsc">Interactive picking of horizons and faults with color-coded overlays, keyboard shortcuts, and one-click CSV export. Picks can be imported directly into depth conversion workflows in SeisDepth.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CORE CONCEPTS -->
+      <div class="sec" id="concepts">
+        <h2 class="sec-h">Core Concepts &amp; Theory</h2>
+        <p>This section explains the geophysical and signal-processing theory underlying the display modes, attributes, and enhancement filters in SeismicEnhance. Understanding these principles allows you to choose the right combination of tools for your data and to interpret the outputs correctly.</p>
+
+        <!-- SEISMIC TRACES & SEG-Y -->
+        <h3 class="sub-h" id="concepts">Seismic Traces &amp; the SEG-Y Format</h3>
+        <p>A 2D seismic reflection profile is a collection of <strong>seismic traces</strong>, one recorded per shot-receiver pair or per common midpoint (CMP) gather after stacking. Each trace is a time series recording the amplitude of ground motion (or pressure, for hydrophones) as a function of two-way travel time (TWT). The trace records reflections from subsurface geological boundaries where acoustic impedance changes.</p>
+        <p>SEG-Y is the standard file format for storing seismic data, maintained by the Society of Exploration Geophysicists. A SEG-Y file consists of a 3200-byte EBCDIC text header, a 400-byte binary file header containing global parameters (sample rate, data format, number of samples), and a sequence of traces each preceded by a 240-byte binary trace header containing per-trace metadata (CDP number, shot coordinates, recording time, and so on). SeismicEnhance reads the file header to determine sample interval and trace count, and reads the trace headers and amplitude samples for display.</p>
+
+        <div class="ref-box">
+          <h5>SEG-Y quick reference</h5>
+          <div class="ref-row"><span class="ref-lbl">Supported extensions</span><span class="ref-val">.segy &nbsp; .sgy &nbsp; .sg8</span></div>
+          <div class="ref-row"><span class="ref-lbl">Vertical axis</span><span class="ref-val">Two-way travel time (ms), increasing downward</span></div>
+          <div class="ref-row"><span class="ref-lbl">Horizontal axis</span><span class="ref-val">Trace number (sequential) or CDP number</span></div>
+          <div class="ref-row"><span class="ref-lbl">Amplitude type</span><span class="ref-val">Reflection amplitude (signed floating-point)</span></div>
+          <div class="ref-row"><span class="ref-lbl">Sample rate</span><span class="ref-val">Read from binary file header (typically 1 ms, 2 ms, or 4 ms)</span></div>
+          <div class="ref-row"><span class="ref-lbl">Distance display</span><span class="ref-val">Enter CDP/trace spacing (m) to compute real-world distances</span></div>
+        </div>
+
+        <!-- DISPLAY MODES -->
+        <h3 class="sub-h" id="display-modes">Display Modes</h3>
+        <p>SeismicEnhance offers three display modes that control how trace amplitudes are rendered on screen. Each has specific strengths for different interpretation tasks.</p>
+
+        <h4 class="sss-h">Greyscale</h4>
+        <p>In greyscale mode, positive amplitudes are rendered as white and negative amplitudes as black (or vice versa, depending on polarity convention). Intermediate amplitudes map linearly to grey. This is the most direct representation of the seismic waveform and is preferred for detailed waveform inspection and polarity analysis. It does not use any color interpolation, making it easy to distinguish true reflections from processing artifacts.</p>
+
+        <h4 class="sss-h">Variable Density</h4>
+        <p>Variable Density (VD) maps trace amplitudes to a continuous color ramp, with warm colors (red, yellow) representing high positive amplitudes, cool colors (blue, cyan) representing high negative amplitudes, and mid-tones near zero. This mode enhances the visual contrast between reflectors and makes it easier to track lateral amplitude variations across the profile — particularly useful for amplitude-versus-offset (AVO) analysis and bright-spot detection.</p>
+
+        <h4 class="sss-h">Wiggle + Variable Area Fill</h4>
+        <p>The classic seismic display mode. Each trace is plotted as a waveform (wiggle) offset laterally by its trace number, with the positive half of the wave filled in black. This mode conveys both the waveform character (frequency, phase, amplitude envelope) and relative trace-to-trace correlation simultaneously. It is the traditional mode for presenting published seismic sections and for manual horizon picking on clearly-defined reflectors.</p>
+
+        <!-- SEISMIC ATTRIBUTES -->
+        <h3 class="sub-h" id="attributes">Seismic Attributes</h3>
+        <p>Seismic attributes are quantities derived mathematically from the recorded trace amplitudes that reveal geological or geophysical properties not directly visible in the raw amplitude display. All seven attributes in SeismicEnhance are derived from the <strong>analytic signal</strong> of each trace, computed via the Hilbert transform.</p>
+        <p>For a seismic trace \(s(t)\), its Hilbert transform \(\hat{s}(t)\) produces the 90-degree phase-shifted version of the signal. The <strong>analytic signal</strong> \(z(t)\) combines the original and its transform into a complex-valued signal:</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">The Analytic Signal — Foundation of Instantaneous Attributes</div>
+          $$z(t) = s(t) + i\,\hat{s}(t)$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">z(t)</span><span class="eq-var-def">Complex analytic signal at time t</span></div>
+            <div class="eq-var"><span class="eq-var-sym">s(t)</span><span class="eq-var-def">Original real-valued seismic trace amplitude</span></div>
+            <div class="eq-var"><span class="eq-var-sym">\(\hat{s}(t)\)</span><span class="eq-var-def">Hilbert transform of s(t): the quadrature trace (90° phase shift)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">i</span><span class="eq-var-def">Imaginary unit</span></div>
+          </div>
+          <div class="eq-note">The analytic signal represents every seismic sample as a rotating phasor in the complex plane. Its magnitude, angle, and rate of rotation are the physical quantities that the instantaneous attributes measure.</div>
+        </div>
+
+        <!-- INSTANTANEOUS AMPLITUDE -->
+        <h3 class="sub-h" id="inst-amp">Instantaneous Amplitude (Envelope)</h3>
+        <p>The instantaneous amplitude, also called the <strong>reflection strength</strong> or <strong>envelope</strong>, is the modulus of the analytic signal. It represents the total energy of the seismic wavelet at each time sample, regardless of the phase of the recorded signal.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Instantaneous Amplitude</div>
+          $$A(t) = |z(t)| = \sqrt{s(t)^2 + \hat{s}(t)^2}$$
+          <div class="eq-note">A(t) is always positive. It traces the smooth outer boundary of the seismic wavelet, suppressing polarity information. Strong reflectors (high acoustic impedance contrast) produce high envelope values. The envelope is useful for identifying bright spots, gas indicators, and high-amplitude anomalies that might be masked by the display polarity convention.</div>
+        </div>
+
+        <!-- INSTANTANEOUS PHASE -->
+        <h3 class="sub-h" id="inst-phase">Instantaneous Phase</h3>
+        <p>Instantaneous phase measures the angular position of the analytic signal phasor at each time sample. Unlike amplitude, it is amplitude-independent: it highlights reflector continuity even where the amplitude is very low. It is one of the most powerful attributes for tracking stratigraphic features and unconformities across the section.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Instantaneous Phase</div>
+          $$\varphi(t) = \arg\bigl(z(t)\bigr) = \arctan\!\left(\frac{\hat{s}(t)}{s(t)}\right)$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">\(\varphi(t)\)</span><span class="eq-var-def">Instantaneous phase in radians (range: -&pi; to +&pi;)</span></div>
+          </div>
+          <div class="eq-note">Phase is displayed as a cyclic color map, cycling through 360° at every full wavelet cycle. Discontinuities in phase across traces indicate faults or lateral lithological changes. Continuous phase contours trace reflector geometry irrespective of amplitude, making this attribute particularly effective for picking weakly-reflecting but continuous stratigraphic horizons.</div>
+        </div>
+
+        <!-- INSTANTANEOUS FREQUENCY -->
+        <h3 class="sub-h" id="inst-freq">Instantaneous Frequency</h3>
+        <p>Instantaneous frequency is the time derivative of instantaneous phase, divided by 2&pi;. It measures how rapidly the phase is changing at each moment — equivalent to the dominant frequency of the local wavelet. Anomalously low instantaneous frequency within a reflector package can indicate gas saturation (low-frequency shadow effect below a gas accumulation).</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Instantaneous Frequency</div>
+          $$f_i(t) = \frac{1}{2\pi}\,\frac{d\varphi}{dt}$$
+          <div class="eq-note">Instantaneous frequency is sensitive to noise and should be interpreted with caution on poor-quality data. Unusually low values (below the dominant frequency of the wavelet) below bright reflectors are a classic indicator of gas accumulations and are widely used in hydrocarbon exploration.</div>
+        </div>
+
+        <!-- COSINE OF PHASE -->
+        <h3 class="sub-h" id="cosine-phase">Cosine of Phase</h3>
+        <p>The cosine of the instantaneous phase normalizes the seismic trace to unit amplitude at all times. Every reflector appears with equal visual weight regardless of its reflection coefficient, making this attribute ideal for tracing weak reflectors and revealing stratigraphy that is obscured by amplitude variations in the standard display.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Cosine of Phase</div>
+          $$\cos\bigl(\varphi(t)\bigr) = \frac{s(t)}{A(t)}$$
+          <div class="eq-note">The cosine of phase retains the polarity and phase character of reflections (peaks and troughs are still visible) but removes all amplitude information. It is often described as "structural seismic" because it emphasizes geometry over amplitude and is useful when looking for structural unconformities or fine-scale stratigraphic detail.</div>
+        </div>
+
+        <!-- SWEETNESS -->
+        <h3 class="sub-h" id="sweetness">Sweetness</h3>
+        <p>Sweetness combines instantaneous amplitude and instantaneous frequency into a single attribute that preferentially highlights thick, low-frequency reflector packages — the seismic signature associated with porous, hydrocarbon-bearing sand bodies in siliciclastic sequences.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Sweetness</div>
+          $$\text{Sweetness}(t) = \frac{A(t)}{\sqrt{f_i(t)}}$$
+          <div class="eq-note">High sweetness values indicate zones of high amplitude combined with anomalously low instantaneous frequency. In the right stratigraphic context this combination is associated with gas sands or high-porosity reservoirs (Connolly, 1999). Sweetness is most diagnostic in siliciclastic settings and should be interpreted alongside conventional amplitude and well data.</div>
+        </div>
+
+        <!-- RMS AMPLITUDE -->
+        <h3 class="sub-h" id="rms-amp">RMS Amplitude</h3>
+        <p>The root mean square (RMS) amplitude computes a smoothed energy measure for each sample by averaging the squared amplitudes within a sliding time window centred on that sample. It is less sensitive to individual sample noise than instantaneous amplitude and provides a stable, laterally-consistent view of reflection energy.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">RMS Amplitude (Windowed)</div>
+          $$A_{rms}(t) = \sqrt{\frac{1}{N}\sum_{k=t-N/2}^{t+N/2} s(k)^2}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">N</span><span class="eq-var-def">Number of samples in the sliding window (controlled by AGC window parameter)</span></div>
+            <div class="eq-var"><span class="eq-var-sym">k</span><span class="eq-var-def">Sample index within the window</span></div>
+          </div>
+          <div class="eq-note">RMS amplitude is widely used for stratigraphic interpretation and reservoir characterization. Zones of anomalously high RMS amplitude relative to the background often indicate hydrocarbon-filled pore space. It is more stable than instantaneous amplitude in the presence of noise.</div>
+        </div>
+
+        <!-- SIMILARITY / COHERENCE -->
+        <h3 class="sub-h" id="similarity">Similarity (Coherence)</h3>
+        <p>Similarity, also called coherence or trace-to-trace correlation, measures how similar each trace is to its immediate neighbors at each time sample. High similarity indicates continuous, laterally-coherent reflectors. Low similarity indicates discontinuities — faults, fracture zones, unconformities, or chaotic seismic facies. It is the most powerful attribute for mapping structural discontinuities.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">Trace-to-Trace Similarity (Two-Trace Approximation)</div>
+          $$\text{Sim}(t, x) = \frac{\displaystyle\sum_{k=t-W}^{t+W} s(k,x)\cdot s(k,x+1)}{\sqrt{\displaystyle\sum_{k} s(k,x)^2 \cdot \sum_{k} s(k,x+1)^2}}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">s(k, x)</span><span class="eq-var-def">Amplitude of trace x at sample k</span></div>
+            <div class="eq-var"><span class="eq-var-sym">s(k, x+1)</span><span class="eq-var-def">Amplitude of the adjacent trace at sample k</span></div>
+            <div class="eq-var"><span class="eq-var-sym">W</span><span class="eq-var-def">Half-window length in samples for the local comparison</span></div>
+          </div>
+          <div class="eq-note">Similarity values range from 0 (completely incoherent) to 1 (perfectly continuous). Fault planes and fracture zones appear as narrow bands of low similarity (dark) against the high-similarity background of undisturbed reflectors. This makes similarity the preferred attribute for automated or semi-automated fault extraction workflows.</div>
+        </div>
+
+        <!-- GAIN & AMPLITUDE CONTROL -->
+        <h3 class="sub-h" id="gain-theory">Gain &amp; Amplitude Control</h3>
+        <p>Raw seismic amplitudes decrease with depth due to geometric spreading (energy distributed over an expanding wavefront), anelastic attenuation (energy absorbed by the rock), and the increasing travel distance of the wavefield. Without correction, shallow reflectors appear strong and deep reflectors are barely visible. <strong>Automatic Gain Control (AGC)</strong> compensates for this systematic amplitude decay.</p>
+
+        <div class="eq-wrap">
+          <div class="eq-label">AGC — Running Window Normalization</div>
+          $$s_{AGC}(t) = \frac{s(t)}{A_{rms}(t,\,W_{agc})}$$
+          <div class="eq-vars">
+            <div class="eq-vars-title">Variables</div>
+            <div class="eq-var"><span class="eq-var-sym">s(t)</span><span class="eq-var-def">Original amplitude at sample t</span></div>
+            <div class="eq-var"><span class="eq-var-sym">A_{rms}(t, W_{agc})</span><span class="eq-var-def">Local RMS amplitude in a window of W<sub>agc</sub> samples centred on t</span></div>
+          </div>
+          <div class="eq-note">AGC equalizes amplitude across the section, allowing deep reflectors to be seen at the same visual brightness as shallow ones. Because it normalizes away true amplitude information, it should not be applied before amplitude-sensitive attribute analysis (envelope, sweetness, RMS amplitude). Use the original display without AGC for amplitude interpretation.</div>
+        </div>
+
+        <p>The <strong>Clip %</strong> parameter limits the maximum displayed amplitude to a percentage of the overall range, preventing a few high-amplitude traces (e.g., direct arrivals or ground roll residuals) from compressing the color scale and making all other reflectors invisible. <strong>Brightness</strong> and <strong>Contrast</strong> provide linear scaling controls for fine display tuning without altering the underlying data.</p>
+
+        <!-- NOISE IN SEISMIC DATA -->
+        <h3 class="sub-h" id="noise-theory">Noise in Seismic Data</h3>
+        <p>Seismic noise is any recorded energy that does not represent primary reflections from subsurface geological boundaries. Noise reduces the signal-to-noise ratio (SNR) of the section and can mask true reflectors or be misinterpreted as geological structure. SeismicEnhance provides tools to visualize, diagnose, and suppress several categories of noise.</p>
+
+        <h4 class="sss-h">Incoherent (Random) Noise</h4>
+        <p>Incoherent noise is spatially random — it does not correlate from trace to trace. Sources include instrumental electronic noise, ambient seismic ground vibrations, and wind or environmental interference during acquisition. On a seismic section it appears as high-frequency speckling that does not follow any reflector geometry. The median filter and AGC window are the primary tools for random noise suppression.</p>
+
+        <h4 class="sss-h">Coherent Noise</h4>
+        <p>Coherent noise correlates across traces and produces linear or curved events on the seismic section that can be mistaken for genuine reflectors. Common types include surface waves (ground roll) on land data, multiples (repeated reflections bouncing between the seafloor and the surface on marine data), air-wave arrivals, and guided waves in shallow sections. Coherent noise is generally harder to remove than random noise because it has a consistent moveout that can overlap with genuine reflection events.</p>
+
+        <h4 class="sss-h">Acquisition Footprint</h4>
+        <p>Acquisition footprint refers to systematic amplitude or phase patterns that reflect the geometry of the acquisition array (shot and receiver spacing, azimuth coverage) rather than genuine subsurface variation. On 2D lines it often manifests as periodic amplitude modulation along the profile. It is identified by its regular spatial periodicity, which is distinct from geological amplitude variations.</p>
+
+        <!-- ENHANCEMENT FILTERS -->
+        <h3 class="sub-h" id="filter-theory">Enhancement Filters</h3>
+        <p>SeismicEnhance provides three enhancement filters that can be applied individually or in combination. The filters modify the displayed section and the exported enhanced image but never alter the original SEG-Y data, which is always available for comparison via the Compare view.</p>
+
+        <h4 class="sss-h">Median Filter</h4>
+        <p>The median filter replaces each amplitude sample with the median value within a spatial kernel of surrounding samples. Because the median is insensitive to extreme outliers (unlike the mean), it is highly effective at removing spike noise (isolated high-amplitude samples caused by electrical interference or instrument malfunction) and suppressing random incoherent noise without blurring genuine reflector boundaries.</p>
+
+        <h4 class="sss-h">Structure-Oriented Filtering (Along-Dip Smoothing)</h4>
+        <p>Standard spatial filtering (e.g., a horizontal moving average) would smear reflectors if they dip across the profile. Structure-oriented filtering (SOF) estimates the local dip of reflectors at each point and smooths <em>along</em> the estimated dip direction rather than horizontally. This preserves the sharpness of reflector boundaries while averaging out noise that crosses the dip direction. The result is a section with improved lateral continuity of genuine reflections and reduced incoherent noise. The <strong>Smoothing strength</strong> parameter controls the number of samples averaged along the estimated dip at each position.</p>
+
+        <h4 class="sss-h">Reflector Sharpening</h4>
+        <p>Reflector sharpening applies a high-boost filter that enhances the edges of reflections, improving the apparent resolution of the section and making individual thin beds or closely-spaced reflectors easier to distinguish. It is equivalent to a mild spectral whitening or deconvolution step applied to the spatial domain. The <strong>Radius</strong> and <strong>Amount</strong> parameters control the spatial scale and strength of the sharpening. Over-application can introduce ringing artifacts around strong reflectors.</p>
+
+        <!-- ATTRIBUTE SUMMARY -->
+        <h3 class="sub-h" id="attr-summary">Attribute &amp; Filter Quick Reference</h3>
+        <div class="formula-panel">
+          <div class="fp-header">Seismic Attribute Summary</div>
+          <div class="fp-body">
+            <div class="fp-row">
+              <div class="fp-name">Instantaneous Amplitude</div>
+              <div class="fp-eq">A(t) = &radic;(s&#178; + &scirc;&#178;) &nbsp; Energy / reflection strength</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Instantaneous Phase</div>
+              <div class="fp-eq">&phi;(t) = arctan(&scirc; / s) &nbsp; Reflector continuity</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Instantaneous Frequency</div>
+              <div class="fp-eq">f&#7522;(t) = (1/2&pi;) &middot; d&phi;/dt &nbsp; Dominant frequency / low-freq shadow</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Cosine of Phase</div>
+              <div class="fp-eq">cos(&phi;(t)) = s / A(t) &nbsp; Amplitude-normalized structure</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Sweetness</div>
+              <div class="fp-eq">A(t) / &radic;f&#7522;(t) &nbsp; Gas-sand / porous reservoir indicator</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">RMS Amplitude</div>
+              <div class="fp-eq">&radic;(1/N &middot; &Sigma;s&#178;) &nbsp; Smoothed energy in a sliding window</div>
+            </div>
+            <div class="fp-row">
+              <div class="fp-name">Similarity (Coherence)</div>
+              <div class="fp-eq">Cross-correlation (t, x) &nbsp; Fault and discontinuity detection</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERFACE OVERVIEW -->
+      <div class="sec" id="interface">
+        <h2 class="sec-h">Interface Overview</h2>
+        <p>The SeismicEnhance interface is organized into five functional areas. All panels update interactively as settings are changed; no Apply button is required.</p>
+
+        <div class="iface-dg">
+          <div class="iface-hdr">SeismicEnhance &middot; Panel Layout</div>
+          <div class="iface-body">
+            <div class="iface-panel" style="margin-bottom:9px;">
+              <div class="iface-pt">&#9312; Toolbar</div>
+              Upload SEG-Y &nbsp;&middot;&nbsp; Export View &nbsp;&middot;&nbsp; Export Enhanced &nbsp;&middot;&nbsp; Export Noise Map &nbsp;&middot;&nbsp; Compare (C) &nbsp;&middot;&nbsp; Help (?)
+            </div>
+            <div class="iface-g2">
+              <div class="iface-panel">
+                <div class="iface-pt">&#9313; Control Panel (left column)</div>
+                Display / Scale: vertical scale, horizontal scale, reset, flip<br>
+                Axes: TWT axis, distance axis, CDP spacing, distance unit<br>
+                Display Mode: Greyscale / Variable Density / Wiggle + Fill<br>
+                Seismic Attributes: None through Similarity<br>
+                Gain / Amplitude: AGC, window, clip, brightness, contrast<br>
+                Noise Visibility: highlight mode, frequency decomposition, envelope<br>
+                Enhancement: median filter, SOF, reflector sharpening<br>
+                Interpretation: horizon picks, fault picks, color, CSV export
+              </div>
+              <div class="iface-panel">
+                <div class="iface-pt">&#9314; Main Seismic Canvas</div>
+                Interactive 2D seismic section<br>
+                Scroll = horizontal zoom<br>
+                Ctrl + scroll = vertical zoom (centred on cursor)<br>
+                Click and drag = pan<br>
+                Left-click = add pick point (in picking mode)<br>
+                Right-click = end current pick segment
+              </div>
+            </div>
+            <div class="iface-g2">
+              <div class="iface-panel">
+                <div class="iface-pt">&#9315; Noise Diagnostics Panel</div>
+                Statistical noise metrics for the loaded section<br>
+                Updated on demand via Recompute button<br>
+                Shows trace amplitude statistics and noise floor estimates
+              </div>
+              <div class="iface-panel">
+                <div class="iface-pt">&#9316; Coordinates Readout</div>
+                Trace number &nbsp;&middot;&nbsp; TWT (ms) &nbsp;&middot;&nbsp; Amplitude<br>
+                Updated live as the cursor moves over the canvas
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-h">Toolbar Buttons</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Button</th><th>Keyboard</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Upload SEG-Y</strong></td><td>-</td><td>Opens a file picker dialog. Accepts .segy, .sgy, and .sg8 files. Alternatively, drag and drop the file onto the canvas drop zone.</td></tr>
+              <tr><td><strong>Export View</strong></td><td>-</td><td>Saves the currently visible seismic section exactly as displayed (with current display mode, attribute overlay, and gain settings) as a PNG image.</td></tr>
+              <tr><td><strong>Export Enhanced</strong></td><td>-</td><td>Saves the full section with all active enhancement filters applied as a PNG image, regardless of the current viewport zoom.</td></tr>
+              <tr><td><strong>Export Noise Map</strong></td><td>-</td><td>Saves the noise visualization (noise highlight mode or frequency decomposition) as a PNG image for noise analysis reporting.</td></tr>
+              <tr><td><strong>Compare</strong></td><td><code>C</code></td><td>Toggles a side-by-side split view comparing the original (unprocessed) section with the current enhanced / attributed display.</td></tr>
+              <tr><td><strong>?</strong></td><td>-</td><td>Opens inline help and links to this documentation page.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LOADING A SEG-Y FILE -->
+      <div class="sec" id="loading">
+        <h2 class="sec-h">Loading a SEG-Y File</h2>
+        <p>SeismicEnhance processes the SEG-Y file entirely within the browser. No data is uploaded to any server. The file is read using the browser's native File API, which means there is no practical limit imposed by SeismicEnhance itself — large files are limited only by the available RAM of your device.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Load the file</h4>
+            <p>Either click <strong>Upload SEG-Y</strong> in the toolbar and select your file, or drag the .segy, .sgy, or .sg8 file directly onto the drop zone in the centre of the canvas. The tool reads the file header, detects sample interval and data format, and renders the section automatically.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Inspect the initial display</h4>
+            <p>The section will load in Greyscale mode with no AGC and no filters applied. This gives you the closest view of the raw data. Check the coordinates readout by hovering over the section to confirm that sample interval (TWT spacing) and trace numbering are reading correctly.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Set the distance scale (optional)</h4>
+            <p>If you know the CDP or trace spacing in metres, enter it in the <strong>Trace/CDP Spacing (m)</strong> field and select the distance unit (m or km). The distance axis on the section will then show true horizontal distances and the total line length will be computed automatically.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Run initial Noise Diagnostics</h4>
+            <p>Click <strong>Recompute</strong> in the Noise Diagnostics panel before applying any enhancement. This establishes a baseline noise characterization of the raw data that you can compare against the post-enhancement diagnostics later.</p>
+          </div></div>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">SEG-Y format variations</div>
+            <p>The SEG-Y standard has several revisions and vendors often deviate from it in the trace header byte assignments (e.g., CDP number or shot coordinate positions). If the section appears scrambled (traces out of order, incorrect trace count) the file may use non-standard trace header locations. SeismicEnhance reads amplitude samples using the data format specified in the binary file header, which is typically reliable even when trace headers vary.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DISPLAY & SCALE CONTROLS -->
+      <div class="sec" id="display-ctrl">
+        <h2 class="sec-h">Display &amp; Scale Controls</h2>
+        <p>The Display / Scale section of the control panel governs how the seismic section is laid out on screen.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Control</th><th>Default</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Vertical Scale</strong></td>
+                <td>1.0&times;</td>
+                <td>Stretches or compresses the TWT axis. Increase to expand reflectors vertically and reveal fine-scale stratigraphy; decrease to fit a longer TWT window on screen. Ctrl + scroll wheel adjusts this interactively with the cursor as the centre point.</td>
+              </tr>
+              <tr>
+                <td><strong>Horizontal Scale</strong></td>
+                <td>1.0&times;</td>
+                <td>Controls the number of traces displayed per unit width. Scroll wheel adjusts this interactively. Zooming in horizontally compresses the section to show fewer traces but reveals individual trace waveforms more clearly.</td>
+              </tr>
+              <tr>
+                <td><strong>Reset Vertical / Horizontal</strong></td>
+                <td>-</td>
+                <td>Returns the respective scale to 1.0&times; independently. <strong>Reset Both / Fit to Window</strong> sets both scales so that the entire loaded section fits the available canvas area.</td>
+              </tr>
+              <tr>
+                <td><strong>Flip Horizontally (L&#8596;R)</strong></td>
+                <td>Off</td>
+                <td>Mirrors the section left-to-right. Useful when comparing sections shot in opposite directions, or when the conventional presentation direction of a survey line differs from the SEG-Y storage order.</td>
+              </tr>
+              <tr>
+                <td><strong>Show TWT Axis</strong></td>
+                <td>On</td>
+                <td>Toggles the two-way travel time axis (ms) on the left edge of the seismic canvas.</td>
+              </tr>
+              <tr>
+                <td><strong>Show Distance Axis</strong></td>
+                <td>On</td>
+                <td>Toggles the horizontal distance axis (m or km) at the top or bottom of the canvas. Requires CDP / trace spacing to be set for meaningful values.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Navigation shortcuts</div>
+            <p>Scroll wheel zooms horizontally. Ctrl + scroll wheel zooms vertically, centred on the cursor position. Click and drag pans the section in any direction. These interactions work regardless of which control panel section is active.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOISE DIAGNOSTICS -->
+      <div class="sec" id="noise-diag">
+        <h2 class="sec-h">Noise Diagnostics</h2>
+        <p>The Noise Diagnostics panel provides quantitative and visual tools for characterizing the noise content of the loaded section. It should be consulted before and after applying enhancement filters to assess their effectiveness.</p>
+
+        <h3 class="sub-h">Noise Highlight Mode</h3>
+        <p>When enabled, this mode computes the difference between each trace and a locally-smoothed version of it. The residual represents energy that is incoherent with adjacent samples — a proxy for random noise. This difference is overlaid on the section with adjustable opacity, making regions of high random noise content immediately visible as a coloured overlay.</p>
+        <p>The <strong>Smoothing kernel</strong> (default: 9 px) controls the spatial width of the background model that is subtracted. A larger kernel captures broader noise patterns; a smaller kernel is more sensitive to high-frequency spike noise. The <strong>Overlay opacity</strong> (default: 50%) controls the transparency of the noise overlay over the seismic section beneath it.</p>
+
+        <h3 class="sub-h">Incoherent Noise Amplifier</h3>
+        <p>The incoherent noise amplifier isolates trace-to-trace amplitude variations (energy that differs between adjacent traces) and multiplies them by the specified <strong>Amplify factor</strong> (default: 2&times;). This makes spatially-incoherent features dramatically more visible, helping to identify noise source patterns — for example, periodic noise from a power-line harmonic at a specific trace interval, or bursts of interference confined to a subset of receivers.</p>
+
+        <h3 class="sub-h">Frequency Decomposition (RGB)</h3>
+        <p>Frequency decomposition splits the seismic section into three frequency bands and assigns each a primary color channel: Low frequency (below the Low/Mid split) is mapped to red, Mid frequency (between the two split values) to green, and High frequency (above the Mid/High split) to blue. The composite RGB image reveals how frequency content varies spatially across the section.</p>
+        <p>Noise is typically concentrated in the high-frequency (blue) channel for random electronic noise, or in the low-frequency (red) channel for ground roll or swell noise on marine data. A clean reflector will appear balanced across channels; a noise-contaminated zone will show a strong single-color cast.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Channel</th><th>Default split</th><th>Color</th><th>Typical geological / noise association</th></tr></thead>
+            <tbody>
+              <tr><td>Low frequency</td><td>&lt; 25 Hz</td><td>Red</td><td>Ground roll residuals, water-bottom multiples, swell noise, deep low-frequency reflectors</td></tr>
+              <tr><td>Mid frequency</td><td>25 – 60 Hz</td><td>Green</td><td>Primary reflection content for most exploration seismic (dominant signal band)</td></tr>
+              <tr><td>High frequency</td><td>&gt; 60 Hz</td><td>Blue</td><td>Electronic noise, high-resolution shallow reflectors, sharpened edges</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Adjusting frequency split values</div>
+            <p>The default split values (25 Hz and 60 Hz) are appropriate for conventional offshore exploration seismic with a dominant frequency of 30 to 50 Hz. For high-resolution shallow data (dominant frequency 100 to 200 Hz), increase both split values accordingly. For legacy or deep data with a dominant frequency below 20 Hz, lower the splits to keep the primary signal content in the green channel.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-h">Trace Envelope Overlay</h3>
+        <p>When enabled, the instantaneous amplitude envelope A(t) of each trace is drawn as a smooth curve overlaid on the seismic section. This makes it easy to identify where the reflection energy is concentrated, compare relative reflection strengths across the section, and spot amplitude anomalies or attenuation shadows without switching to a full attribute display.</p>
+      </div>
+
+      <!-- ENHANCEMENT WORKFLOW -->
+      <div class="sec" id="enhancement">
+        <h2 class="sec-h">Enhancement Workflow</h2>
+        <p>The three enhancement filters are independent and additive. They can be enabled in any combination and their effects are computed in the order they appear in the control panel: Median Filter first, then Along-dip Smoothing (SOF), then Reflector Sharpening. The recommended workflow for a noisy section is to apply filters in that sequence and evaluate the result at each step using the Compare view.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Enable AGC for balanced amplitude display</h4>
+            <p>Before assessing noise, enable AGC so that deep reflectors are visible at comparable brightness to shallow ones. Set the AGC window to approximately 50 to 100 samples — a wider window gives slower gain variation and is less likely to obscure genuine amplitude anomalies. Use <strong>Clip %</strong> (1 to 5%) to prevent high-amplitude events from dominating the colour scale.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Apply Median Filter for spike noise</h4>
+            <p>Enable the <strong>Median Filter</strong> and set a small kernel (3 to 5 px). Check the Compare view to confirm that isolated spike events and high-frequency speckling are reduced without softening the major reflectors. If the section contains burst noise (isolated noisy traces), increase the kernel to 7 to 9 px and verify that the adjacent clean traces remain sharp.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Apply Along-Dip Smoothing for random noise</h4>
+            <p>Enable <strong>Along-dip smoothing (SOF)</strong> and start with a smoothing strength of 4. Increase gradually (up to 8 to 12) until reflector continuity is visually improved. Check that fault surfaces and genuine discontinuities remain sharp — over-smoothing will blur them. Use the noise highlight overlay to confirm that incoherent noise is reduced in the enhanced version.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Apply Reflector Sharpening if needed</h4>
+            <p>Reflector Sharpening is optional and most useful when the section has good SNR but lacks resolution. Enable it with a Radius of 2 px and Amount of 1&times;. Increase Amount slowly, checking for ringing artifacts around strong reflectors (seafloor, major unconformities). Do not apply sharpening to noisy data — it amplifies noise alongside reflectors.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Compare and export</h4>
+            <p>Press <strong>C</strong> to open the side-by-side Compare view. Assess whether the enhancement has improved the interpretability of the section without introducing artifacts or removing genuine geological features. Click <strong>Export Enhanced</strong> to save the final processed section as a PNG for interpretation or reporting.</p>
+          </div></div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Filter</th><th>Parameter</th><th>Range</th><th>Effect of increasing</th></tr></thead>
+            <tbody>
+              <tr><td>Median Filter</td><td>Kernel size</td><td>3 – 15 px</td><td>Larger kernels suppress broader noise patches but may soften steep dips</td></tr>
+              <tr><td>Along-dip Smoothing</td><td>Smoothing strength</td><td>1 – 20</td><td>Greater averaging along reflector dip; improved continuity but risk of smearing faults</td></tr>
+              <tr><td>Reflector Sharpening</td><td>Radius</td><td>1 – 8 px</td><td>Sharpening applied over a larger spatial neighbourhood</td></tr>
+              <tr><td>Reflector Sharpening</td><td>Amount</td><td>0.5 – 5&times;</td><td>Stronger edge enhancement; risk of ringing artifacts above 2&times; on noisy data</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">&#9888;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Enhancement does not replace processing</div>
+            <p>The enhancement filters in SeismicEnhance are display-level processing steps designed to improve visual interpretability of an already-processed stack. They are not a substitute for proper seismic processing (deconvolution, multiple suppression, migration, stack). Applying strong enhancement to poorly-processed data can create apparent reflectors that are processing artifacts rather than geological boundaries.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- HORIZON & FAULT PICKS -->
+      <div class="sec" id="picks">
+        <h2 class="sec-h">Horizon &amp; Fault Picks</h2>
+        <p>SeismicEnhance supports interactive picking of both horizon reflectors and fault segments directly on the seismic canvas. Picks are stored as sets of trace-TWT point pairs and can be exported as a CSV file for import into depth conversion tools, GIS applications, or mapping software.</p>
+
+        <h3 class="sub-h">Activating Pick Modes</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Pick Type</th><th>Keyboard</th><th>Button</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td>Horizon Picks</td><td><code>H</code></td><td>Horizon Picks (H)</td><td>Activates horizon picking mode. Left-click to add points along a reflector. Right-click to end the current pick and start a new one on the same horizon.</td></tr>
+              <tr><td>Fault Picks</td><td><code>F</code></td><td>Fault Picks (F)</td><td>Activates fault picking mode. Left-click to add points along a fault plane or fault zone. Right-click to end the current fault segment.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-h">Pick Workflow</h3>
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Choose your display setup for picking</h4>
+            <p>Variable Density mode with AGC enabled is generally the best display for picking — the color contrast makes reflectors easy to follow laterally. For fault picking, the Similarity attribute overlay helps identify discontinuity zones before placing picks. Zoom to a comfortable scale so individual reflectors are clearly visible.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Start horizon picking</h4>
+            <p>Press <code>H</code> or click the <strong>Horizon Picks</strong> toggle. Left-click on the peak (or trough) of a reflector at the starting trace. Continue clicking along the reflector from left to right. The picks are connected by a line at the picked TWT value. Right-click to end that pick segment. To begin picking a different horizon, change the pick colour in the colour picker and start a new sequence of clicks.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Add fault picks</h4>
+            <p>Press <code>F</code> or click <strong>Fault Picks</strong>. Left-click at the top of a visible fault termination and continue downward (or along the fault zone). Right-click to end the fault segment. Faults are displayed in a distinct pick colour, separate from horizons.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Assign pick colours</h4>
+            <p>Use the <strong>Pick color</strong> selector to assign different colours to different stratigraphic horizons or fault families before starting each new pick set. This allows you to visually distinguish multiple horizons on the same section.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Export as CSV</h4>
+            <p>Click <strong>Export Picks as CSV</strong> to download all current picks as a comma-separated file. The CSV contains columns for pick type (horizon or fault), trace number, and TWT (ms). This file can be imported directly into SeisDepth for depth conversion or into GIS and mapping software for structural analysis.</p>
+          </div></div>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Pick consistency</div>
+            <p>Always pick on the same part of the wavelet (peak, trough, or zero crossing) throughout a horizon. Inconsistent picking introduces a systematic TWT error equal to half the dominant period of the wavelet. For a 40 Hz dominant frequency with a 2 ms sample interval this is approximately 12.5 ms, equivalent to roughly 20 to 30 m of depth error depending on the local velocity.</p>
+          </div>
+        </div>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Linking picks to SeisDepth</div>
+            <p>The TWT values from exported horizon picks can be entered directly as the <strong>Top TWT (ms)</strong> layer boundaries in SeisDepth for depth conversion. This makes SeismicEnhance and SeisDepth complementary tools in the same interpretation workflow: pick the horizons here, convert them to depth there.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPORT OPTIONS -->
+      <div class="sec" id="export">
+        <h2 class="sec-h">Export Options</h2>
+        <p>SeismicEnhance provides four PNG export options and one CSV export for picks. All exports reflect the current state of the display and enhancement settings at the time of export.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Export</th><th>Content</th><th>Use case</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Export View</strong></td>
+                <td>Current viewport as displayed, including all overlays and pick lines at the current zoom level</td>
+                <td>Quick capture of a zoomed-in area of interest for a presentation or report figure</td>
+              </tr>
+              <tr>
+                <td><strong>Export Enhanced</strong></td>
+                <td>Full section width with all active enhancement filters and attribute overlays applied</td>
+                <td>Final interpretable section for publication, well prognosis report, or archiving the processed result</td>
+              </tr>
+              <tr>
+                <td><strong>Export Noise Map</strong></td>
+                <td>The active noise visualization (noise highlight overlay or frequency decomposition RGB) at full section width</td>
+                <td>Documenting noise characterization results; quality control reporting; comparing pre- and post-enhancement noise levels</td>
+              </tr>
+              <tr>
+                <td><strong>Export Picks as CSV</strong></td>
+                <td>All horizon and fault picks as a CSV file with columns: Type, Trace, TWT (ms)</td>
+                <td>Import into SeisDepth for depth conversion; import into GIS software for mapping; archival of interpretation results</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sss-h">Exported CSV Format</h4>
+<pre><span class="ct"># SeismicEnhance pick export</span>
+<span class="ct"># Columns: Type, Trace, TWT_ms</span>
+<span class="ck">Type</span>,<span class="ck">Trace</span>,<span class="ck">TWT_ms</span>
+<span class="cs">horizon</span>,<span class="cv">1</span>,<span class="cv">842.0</span>
+<span class="cs">horizon</span>,<span class="cv">2</span>,<span class="cv">845.5</span>
+<span class="cs">horizon</span>,<span class="cv">3</span>,<span class="cv">848.0</span>
+<span class="cs">fault</span>,<span class="cv">145</span>,<span class="cv">1120.0</span>
+<span class="cs">fault</span>,<span class="cv">145</span>,<span class="cv">1480.0</span></pre>
+      </div>
+
+      <!-- TUTORIAL 1 -->
+      <div class="sec" id="tut1">
+        <h2 class="sec-h">Tutorial 1 — Enhancing a 2D Marine Profile</h2>
+        <p>A complete walkthrough for improving the visual quality of a 2D marine seismic section affected by geometric amplitude decay, moderate random noise, and poor reflector continuity in the deeper section.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>You have received a processed but unbalanced 2D marine SEG-Y stack from an offshore exploration area. The shallow water-bottom reflection is very strong, but reflectors below 1500 ms TWT are barely visible. The deep section also shows speckled incoherent noise. You want to produce an enhanced section suitable for structural horizon picking.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Load and inspect the raw data</h4>
+            <p>Drag the SEG-Y file onto the canvas. In Greyscale mode without AGC, confirm that the water-bottom reflection (typically 50 to 400 ms for shallow-water offshore data) is a strong, continuous reflector. Note how reflectors fade with depth. Click <strong>Recompute</strong> in the Noise Diagnostics panel to record the baseline noise level.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Enable AGC and switch to Variable Density</h4>
+            <p>Toggle <strong>AGC (Auto Gain)</strong> on. Set <strong>AGC window</strong> to 60 samples. Switch the Display Mode to <strong>Variable Density</strong>. Deep reflectors should now be visible at comparable brightness to shallow ones. Set <strong>Clip %</strong> to 2% to prevent the water-bottom multiple (if present) from dominating the colour scale.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Apply median filter to reduce speckle noise</h4>
+            <p>Enable <strong>Median Filter</strong> with a <strong>Kernel size</strong> of 3 px. Press <code>C</code> to open the Compare view. The speckled incoherent noise in the deep section should be visibly reduced in the right-hand (enhanced) panel without blurring the water-bottom or other strong reflectors.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Apply along-dip smoothing to improve reflector continuity</h4>
+            <p>Enable <strong>Along-dip smoothing (SOF)</strong> with a <strong>Smoothing strength</strong> of 5. In the Compare view, check that reflectors in the deep section appear more laterally continuous. If any fault terminations or unconformities are visible, confirm they remain as sharp discontinuities and are not being smoothed away.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Check noise metrics and export</h4>
+            <p>Recompute the Noise Diagnostics and compare to the baseline. Click <strong>Export Enhanced</strong> to save the final section as a PNG. The enhanced image is now ready for horizon picking in Tutorial 3 or for depth conversion using SeisDepth.</p>
+          </div></div>
+        </div>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Checking for water-bottom multiples</div>
+            <p>On marine data, the strongest coherent noise event is usually the water-bottom multiple — a reflection that has bounced off the seafloor and the sea surface twice before being recorded. It appears at TWT = 2 &times; the water-bottom TWT. Identify it in the Greyscale display before enhancing and note its TWT position so it is not mistakenly picked as a genuine reflector during interpretation.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TUTORIAL 2 -->
+      <div class="sec" id="tut2">
+        <h2 class="sec-h">Tutorial 2 — Noise Analysis and Suppression</h2>
+        <p>A systematic approach to diagnosing noise type and selecting the appropriate suppression strategy for a 2D land seismic section affected by both random noise and low-frequency coherent noise.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>A 2D land seismic line shows a chaotic shallow section (0 to 500 ms) and a cleaner but noisy deeper section (500 to 2500 ms). You need to determine what type of noise is present and whether the chaotic shallow zone represents true geology (fractured basement, complex near-surface) or acquisition noise (ground roll, air-wave arrivals). You will use the Noise Diagnostics tools to guide the interpretation and enhancement strategy.</p>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Enable Frequency Decomposition RGB</h4>
+            <p>Enable the <strong>Frequency Decomposition (RGB)</strong> display. Set the Low/Mid split to 20 Hz and the Mid/High split to 50 Hz (appropriate for a land section with a dominant frequency of 30 to 45 Hz). In the RGB display, the shallow chaotic zone will typically appear strongly red if dominated by ground roll (very low frequency) or strongly blue if dominated by high-frequency random noise.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Identify the noise character</h4>
+            <p>A strongly red shallow section confirms residual ground roll — slow, high-amplitude surface waves with frequencies below 20 Hz that survived the velocity filter applied during processing. A balanced green-dominant display in the shallow zone indicates that the chaotic reflectors are genuine (fractured basement, paleosols, or complex near-surface geology). A blue-tinted deep section indicates high-frequency random electronic or wind noise.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Use the Noise Highlight Mode to locate noise zones</h4>
+            <p>Enable <strong>Noise Highlight Mode</strong> with a Smoothing kernel of 9 px and Overlay opacity at 50%. High-noise zones appear as a colored overlay. This confirms which depth intervals are most severely affected and which are clean. Document these zones before filtering.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Apply targeted enhancement</h4>
+            <p>For a section with residual ground roll (red-dominated shallow zone), the along-dip smoothing (SOF) is the most effective filter because it targets incoherent cross-dip noise while preserving the steeply-dipping ground-roll events for visual identification. For high-frequency random noise in the deep section, the median filter with a 5 px kernel is more appropriate.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Compare before and after and export the Noise Map</h4>
+            <p>Press <code>C</code> to compare the raw and enhanced sections side by side. Disable the frequency decomposition and re-enable it on the enhanced section to confirm that the noise-associated frequency channel (red or blue) is reduced. Click <strong>Export Noise Map</strong> to save the RGB frequency decomposition for inclusion in the data quality report.</p>
+          </div></div>
+        </div>
+
+        <div class="callout warn">
+          <div class="c-ico">&#9888;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Chaotic facies are not always noise</div>
+            <p>A chaotic seismic facies can represent genuine geology: mass transport deposits (submarine landslides), salt diapirs, volcanic intrusions, or intensely fractured basement. Before applying enhancement, examine whether the chaotic zone has a consistent lateral extent with defined upper and lower boundaries — this suggests a geological body. True acquisition noise tends to be more uniformly distributed and does not have sharp geological contacts.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TUTORIAL 3 -->
+      <div class="sec" id="tut3">
+        <h2 class="sec-h">Tutorial 3 — Structural Interpretation Workflow</h2>
+        <p>A complete horizon and fault picking workflow producing a CSV file of TWT picks suitable for depth conversion with SeisDepth and structural mapping in a GIS environment.</p>
+
+        <h4 class="sss-h">Scenario</h4>
+        <p>You are interpreting a 2D seismic line across an offshore structural closure with a potential four-way dip trap. The section has been enhanced using Tutorial 1 methods. You now need to pick three key horizons (seafloor, top reservoir, and base reservoir) and two bounding faults, and export the picks for depth conversion and volumetric mapping.</p>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Feature</th><th>Approximate TWT (ms)</th><th>Pick type</th><th>Suggested pick colour</th></tr></thead>
+            <tbody>
+              <tr><td>Seafloor</td><td>160 – 180</td><td>Horizon</td><td>Blue</td></tr>
+              <tr><td>Top reservoir (sandstone)</td><td>1800 – 2200</td><td>Horizon</td><td>Green</td></tr>
+              <tr><td>Base reservoir</td><td>2000 – 2500</td><td>Horizon</td><td>Orange</td></tr>
+              <tr><td>Western bounding fault</td><td>1200 – 2800</td><td>Fault</td><td>Red</td></tr>
+              <tr><td>Eastern bounding fault</td><td>1400 – 2900</td><td>Fault</td><td>Red</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div class="step-b">
+            <h4>Set up the display for picking</h4>
+            <p>Use <strong>Variable Density</strong> mode with <strong>AGC</strong> enabled (window: 50 samples) and <strong>Clip %</strong> at 2%. Zoom to a vertical scale that shows the target interval clearly — typically 1.5&times; to 2&times; for a section with targets at 1800 to 2500 ms. Enable the <strong>Similarity (Coherence)</strong> attribute to help locate fault zones as low-coherence (dark) bands before switching back to amplitude for picking.</p>
+          </div></div>
+          <div class="step"><div class="step-n">2</div><div class="step-b">
+            <h4>Pick the seafloor horizon</h4>
+            <p>Set the pick colour to blue. Press <code>H</code> to activate horizon picking. Click at the peak of the seafloor reflection at the left edge of the section and continue clicking along the peak from left to right. Right-click to end the pick when you reach the right edge. The seafloor should be a strong, continuous, simple reflector — if it shows marked relief, this may reflect true bathymetric variation, not a picking error.</p>
+          </div></div>
+          <div class="step"><div class="step-n">3</div><div class="step-b">
+            <h4>Pick the reservoir horizons</h4>
+            <p>Change the pick colour to green and pick the top reservoir horizon, following its peak consistently across the structural closure and beyond the bounding faults. Then change to orange and pick the base reservoir horizon. Note the two-way thickness between them at each trace — narrowing isochores may indicate pinchout or erosional truncation. Right-click after each horizon is complete.</p>
+          </div></div>
+          <div class="step"><div class="step-n">4</div><div class="step-b">
+            <h4>Pick the bounding faults</h4>
+            <p>Change the pick colour to red and press <code>F</code> for fault picking mode. Click at the up-thrown crest of the western fault at the shallow termination of the fault plane and continue clicking downward along the fault zone. Fault planes on seismic are typically 1 to 3 trace widths wide — pick through the center of the fault zone. Right-click to end the segment and repeat for the eastern fault.</p>
+          </div></div>
+          <div class="step"><div class="step-n">5</div><div class="step-b">
+            <h4>Export picks and verify</h4>
+            <p>Click <strong>Export Picks as CSV</strong>. Open the CSV and check that all five features are present (Type column: horizon or fault) and that the TWT values are within the expected ranges from the table above. Import the horizon TWT values into SeisDepth as layer boundary Top TWT values to perform depth conversion of the structural closure.</p>
+          </div></div>
+        </div>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Picking polarity conventions</div>
+            <p>For a standard zero-phase processed section in European polarity convention, a positive impedance contrast (e.g., a sand overlain by shale, where the sand has higher impedance) produces a <strong>peak</strong> (white wiggle or red/yellow in variable density). Pick horizons consistently on the peak if following this convention. In American polarity convention the opposite applies. Check the processing report for the polarity convention used on your data before picking.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KEYBOARD SHORTCUTS -->
+      <div class="sec" id="shortcuts">
+        <h2 class="sec-h">Keyboard Shortcuts</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Key</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><code>H</code></td><td>Toggle Horizon Picks mode on / off</td></tr>
+              <tr><td><code>F</code></td><td>Toggle Fault Picks mode on / off</td></tr>
+              <tr><td><code>C</code></td><td>Toggle Compare view (original vs. enhanced side by side)</td></tr>
+              <tr><td>Left-click (in pick mode)</td><td>Add a pick point at the cursor position</td></tr>
+              <tr><td>Right-click (in pick mode)</td><td>End the current pick segment</td></tr>
+              <tr><td>Scroll wheel</td><td>Zoom horizontally (trace axis)</td></tr>
+              <tr><td>Ctrl + Scroll wheel</td><td>Zoom vertically (TWT axis), centred on cursor</td></tr>
+              <tr><td>Click + Drag</td><td>Pan the section in any direction</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LIMITATIONS & ROADMAP -->
+      <div class="sec" id="limits">
+        <h2 class="sec-h">Limitations &amp; Roadmap</h2>
+
+        <div class="callout warn">
+          <div class="c-ico">&#9888;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">2D profiles only — no 3D support</div>
+            <p>SeismicEnhance loads and displays a single 2D seismic line at a time. It does not support 3D seismic volumes, inline/crossline navigation, or time slices. For 3D coherence and attribute computation at scale, dedicated seismic interpretation software (OpendTect, Kingdom, Petrel) is required.</p>
+          </div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Limitation</th><th>Impact</th><th>Current workaround</th></tr></thead>
+            <tbody>
+              <tr><td>2D only</td><td>No 3D volume support</td><td>Load individual 2D lines sequentially for multi-line surveys</td></tr>
+              <tr><td>Display-level enhancement only</td><td>Filters do not alter the underlying SEG-Y data</td><td>Use Export Enhanced to capture the processed display; apply true processing in seismic software</td></tr>
+              <tr><td>No multiple suppression</td><td>Water-bottom multiples and interbed multiples remain</td><td>Identify and label multiples during interpretation to avoid mistaking them for genuine reflectors</td></tr>
+              <tr><td>No velocity analysis</td><td>Cannot perform NMO correction or stacking</td><td>Load already-stacked profiles; use SeisDepth for depth conversion of picked horizons</td></tr>
+              <tr><td>No SEG-Y header editing</td><td>Cannot fix non-standard trace headers in-browser</td><td>Pre-process the file in a Python / ObsPy workflow to reassign header bytes before loading</td></tr>
+              <tr><td>Single line per session</td><td>Cannot compare two SEG-Y files simultaneously</td><td>Open two browser tabs with separate sessions and switch between them</td></tr>
+              <tr><td>Session-only pick storage</td><td>Picks are lost on page reload</td><td>Always export picks as CSV before closing or refreshing the browser</td></tr>
+              <tr><td>PNG export only</td><td>No vector or TIFF export</td><td>For publication-quality figures, load the PNG into a vector graphics tool for annotation</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-h">Planned Features (Roadmap)</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Feature</th><th>Status</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td>Horizon auto-tracking</td><td><span class="badge b-gold">Planned</span></td><td>Semi-automatic reflector tracking from a seed point along the strongest local amplitude</td></tr>
+              <tr><td>Multiple horizon sets</td><td><span class="badge b-gold">Planned</span></td><td>Named, independently-toggled horizon sets with colour management panel</td></tr>
+              <tr><td>SEG-Y trace header inspector</td><td><span class="badge b-gold">Planned</span></td><td>View and validate per-trace header byte values to diagnose non-standard SEG-Y files</td></tr>
+              <tr><td>Amplitude spectrum display</td><td><span class="badge b-gold">Planned</span></td><td>Real-time power spectrum of selected trace or zone for frequency content analysis</td></tr>
+              <tr><td>TIFF / SVG export</td><td><span class="badge b-navy">Roadmap</span></td><td>High-resolution vector-capable export for publication figures</td></tr>
+              <tr><td>Dip scanning attribute</td><td><span class="badge b-navy">Roadmap</span></td><td>Local dip angle and azimuth attribute for improved structural interpretation</td></tr>
+              <tr><td>SeisDepth direct integration</td><td><span class="badge b-navy">Roadmap</span></td><td>One-click export of picked horizon TWT values directly into a SeisDepth velocity model</td></tr>
+              <tr><td>Multi-line loading</td><td><span class="badge b-navy">Roadmap</span></td><td>Load and navigate between multiple 2D SEG-Y lines within a single browser session</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- GLOSSARY -->
+      <div class="sec" id="glossary">
+        <h2 class="sec-h">Glossary</h2>
+
+        <div class="gl-item">
+          <div class="gl-term">Two-Way Travel Time <span class="gl-abbr">TWT</span></div>
+          <div class="gl-def">The total elapsed time for a seismic pulse to travel from the surface source to a subsurface reflector and back to a surface receiver, measured in milliseconds (ms). TWT is the vertical axis of all seismic reflection data and increases downward from zero at the surface.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">SEG-Y</div>
+          <div class="gl-def">The standard file format for storing and exchanging seismic reflection data, maintained by the Society of Exploration Geophysicists (SEG). A SEG-Y file contains a text header, a binary file header with global acquisition parameters, and a sequence of seismic traces each preceded by a 240-byte binary trace header. SeismicEnhance accepts .segy, .sgy, and .sg8 files.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Seismic Trace</div>
+          <div class="gl-def">A single time series of recorded seismic amplitudes from one shot-receiver pair or one common midpoint gather after stacking. Each trace corresponds to a single lateral position on the seismic profile and records reflected energy as a function of TWT from the surface downward.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Analytic Signal</div>
+          <div class="gl-def">A complex-valued representation of a seismic trace, formed by combining the real trace with its Hilbert transform as the imaginary component. The analytic signal is the mathematical foundation for all seven instantaneous seismic attributes in SeismicEnhance. Its modulus gives the envelope (instantaneous amplitude) and its argument gives the instantaneous phase.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Hilbert Transform</div>
+          <div class="gl-def">A linear integral transform that shifts the phase of every frequency component of a signal by exactly 90 degrees. Applied to a seismic trace, it produces the quadrature trace — the component that, together with the original trace, defines the analytic signal and from which all instantaneous attributes are derived.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Automatic Gain Control <span class="gl-abbr">AGC</span></div>
+          <div class="gl-def">A display normalization technique that divides each seismic sample by the local RMS amplitude computed within a sliding time window. AGC compensates for geometric amplitude decay with depth, making deep reflectors visible at comparable brightness to shallow ones. It removes true amplitude information and should not be used before amplitude-sensitive attribute analysis.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Instantaneous Amplitude <span class="gl-abbr">(Envelope)</span></div>
+          <div class="gl-def">The modulus of the analytic signal at each time sample; the smooth outer boundary of the seismic waveform. Represents the total reflection energy regardless of phase. High envelope values indicate strong impedance contrasts or fluid effects such as gas saturation.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Instantaneous Phase</div>
+          <div class="gl-def">The argument of the analytic signal at each time sample. Amplitude-independent — it traces reflector geometry even where amplitudes are very low. Displayed as a cyclic color map, discontinuities in phase across traces indicate faults or lateral stratigraphic changes.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Similarity (Coherence)</div>
+          <div class="gl-def">A multi-trace attribute measuring the normalized cross-correlation between adjacent seismic traces within a short time window. Values near 1 indicate continuous, laterally-coherent reflectors; values near 0 indicate discontinuities (faults, unconformities, chaotic seismic facies). Widely used for automated fault detection in 2D and 3D seismic data.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Structure-Oriented Filtering <span class="gl-abbr">SOF</span></div>
+          <div class="gl-def">A dip-steered smoothing filter that estimates the local reflector dip at each point and averages amplitudes along the estimated dip direction rather than horizontally. SOF improves lateral reflector continuity and reduces incoherent noise while preserving fault sharpness and true structural discontinuities.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Acoustic Impedance</div>
+          <div class="gl-def">The product of a rock's density and its P-wave velocity (Z = &rho; &times; V<sub>P</sub>). Seismic reflections arise at boundaries where acoustic impedance changes between two rock layers. A large impedance contrast produces a strong reflection; a small contrast produces a weak one. Instantaneous amplitude and cosine of phase attributes are sensitive to acoustic impedance contrasts.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Variable Density Display</div>
+          <div class="gl-def">A seismic display mode in which trace amplitudes are represented by a continuous color map rather than by wiggle traces. High positive amplitudes typically appear in warm colors and high negative amplitudes in cool colors. Variable density mode is preferred for lateral amplitude variation analysis and bright-spot detection.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Signal-to-Noise Ratio <span class="gl-abbr">SNR</span></div>
+          <div class="gl-def">The ratio of genuine primary reflection energy to background noise energy in a seismic section. A high SNR section shows clear, laterally continuous reflectors with a quiet background. A low SNR section shows reflectors partially or completely masked by noise. Enhancement filters aim to increase the effective SNR without distorting the genuine reflection content.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Sweetness</div>
+          <div class="gl-def">A seismic attribute computed as the ratio of instantaneous amplitude to the square root of instantaneous frequency. High sweetness values indicate zones of high energy combined with anomalously low dominant frequency — a combination associated with porous, gas-bearing sandstones in siliciclastic environments. First described by Connolly (1999) as a direct hydrocarbon indicator in the attribute domain.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Seismic Horizon</div>
+          <div class="gl-def">A continuous reflection visible on a seismic section, interpreted to correspond to a geological boundary (lithological contact, unconformity, or fluid interface) where acoustic impedance changes. Horizons are picked in TWT and converted to depth using a velocity model. In SeismicEnhance, horizon picks are exported as TWT values for use in SeisDepth.</div>
+        </div>
+
+      </div>
+
+      <!-- ABOUT THE AUTHOR -->
+      <div class="sec" id="author">
+        <h2 class="sec-h">About the Author</h2>
+        <p>SeismicEnhance was conceived and developed by Yasir Shahzad as a practical open-access tool to support seismic data quality assessment, enhancement, and structural interpretation in academic and professional geoscience workflows. It is standard practice in scientific software documentation to introduce the researcher behind the tool, establishing scientific credibility, research context, and a point of contact for the geoscience community.</p>
+
+        <div class="author-card">
+          <div class="author-avatar">
+            <img
+              src="https://i1.rgstatic.net/ii/profile.image/688335383195654-1541123352487_Q512/Yasir-Shahzad.jpg"
+              alt="Yasir Shahzad"
+              onerror="this.style.display='none'; this.parentNode.querySelector('.author-initials').style.display='flex';"
+            />
+            <span class="author-initials" style="display:none">YS</span>
+          </div>
+
+          <div class="author-details">
+            <div class="author-name">Yasir Shahzad</div>
+            <div class="author-title">PhD Researcher in Geology &nbsp;&middot;&nbsp; Petroleum Geoscientist</div>
+            <div class="author-inst">&#128205; Department of Earth Sciences, University of Coimbra, Portugal</div>
+
+            <div class="author-stats">
+              <div class="author-stat">
+                <div class="author-stat-num">11</div>
+                <div class="author-stat-lbl">Publications</div>
+              </div>
+              <div class="author-stat">
+                <div class="author-stat-num">7</div>
+                <div class="author-stat-lbl">Citations</div>
+              </div>
+              <div class="author-stat">
+                <div class="author-stat-num">220</div>
+                <div class="author-stat-lbl">Reads</div>
+              </div>
+              <div class="author-stat">
+                <div class="author-stat-num">MSc</div>
+                <div class="author-stat-lbl">Petroleum &amp; Energy Eng.</div>
+              </div>
+            </div>
+
+            <p class="author-bio">Yasir Shahzad is a PhD student in Geology at the University of Coimbra (Portugal), affiliated with the Department of Earth Sciences. He holds a Master of Engineering in Petroleum and Energy and brings extensive research experience in frontier basin exploration, seismic stratigraphy, and sub-volcanic petroleum systems. His doctoral research focuses on the deep offshore Indus Basin, where he applies 2D seismic reflection data to unravel Cretaceous stratigraphy, structural architecture, and hydrocarbon play systems beneath volcanic sequences. SeismicEnhance was created to support this research — providing a fast, transparent, and reproducible pre-interpretation workstation grounded in standard seismic processing and attribute analysis methods.</p>
+
+            <div class="pub-section-title">Research Expertise</div>
+            <div class="author-expertise">
+              <span class="exp-tag">Petroleum Geology</span>
+              <span class="exp-tag">Seismic Stratigraphy</span>
+              <span class="exp-tag">Sedimentary Basins</span>
+              <span class="exp-tag">Exploration Geology</span>
+              <span class="exp-tag">Structural Geology</span>
+              <span class="exp-tag">Reservoir Engineering</span>
+              <span class="exp-tag">Sedimentology</span>
+              <span class="exp-tag">Geological Mapping</span>
+              <span class="exp-tag">Tectonics</span>
+              <span class="exp-tag">Field Geology</span>
+              <span class="exp-tag">Offshore Basins</span>
+              <span class="exp-tag">Sub-volcanic Systems</span>
+            </div>
+
+            <div class="author-links">
+              <a class="author-link" href="https://scholar.google.com/citations?user=5eWZpAEAAAAJ&hl=en" target="_blank" rel="noopener">
+                <span class="author-link-icon">&#127891;</span> Google Scholar
+              </a>
+              <a class="author-link" href="https://www.researchgate.net/profile/Yasir-Shahzad" target="_blank" rel="noopener">
+                <span class="author-link-icon">&#128302;</span> ResearchGate
+              </a>
+              <a class="author-link" href="https://www.linkedin.com/in/yasishzd" target="_blank" rel="noopener">
+                <span class="author-link-icon">&#128188;</span> LinkedIn
+              </a>
+            </div>
+
+            <div class="pub-section-title">Selected Publications</div>
+            <div class="pub-item">
+              <div class="pub-title">Upper Cretaceous Seismic Stratigraphy and Magma-Enhanced Petroleum System of the Offshore Indus Basin</div>
+              <div class="pub-meta">
+                <span class="pub-journal">Basin Research</span>
+                <span class="pub-year">2026</span>
+                <span>Shahzad Y., Pereira R., Pereira I., Pena Reis R.</span>
+              </div>
+            </div>
+            <div class="pub-item">
+              <div class="pub-title">Pioneering Depths: Unravelling Exploration for the Unconventional Resources in the Cretaceous Reservoirs in the Deep Offshore Indus Basin</div>
+              <div class="pub-meta">
+                <span class="pub-journal">Conference Paper</span>
+                <span class="pub-year">2024</span>
+                <span>Shahzad Y., Pereira R., Pereira I., Pena dos Reis R.</span>
+              </div>
+            </div>
+            <div class="pub-item">
+              <div class="pub-title">Play-Based Exploration of Unconventional Gas in the Pre-Deccan Cretaceous Sequence of the Offshore Indus Basin, Pakistan</div>
+              <div class="pub-meta">
+                <span class="pub-journal">Conference Paper</span>
+                <span class="pub-year">2023</span>
+                <span>Pereira R., Shahzad Y.</span>
+              </div>
+            </div>
+            <div class="pub-item">
+              <div class="pub-title">Hypothetical Approach to Estimate Recovery of Shale Gas in Lower Cretaceous Sember Formation of Lower Indus Basin, Pakistan</div>
+              <div class="pub-meta">
+                <span class="pub-journal">AAPG Bulletin</span>
+                <span class="pub-year">2015</span>
+                <span>Shahzad Y. et al.</span>
+              </div>
+            </div>
+
+            <div class="se-connection">
+              <span class="sc-ico">&#127754;</span>
+              <div>
+                <div class="sc-title">Why SeismicEnhance was built</div>
+                <span class="sc-text">Yasir's research on 2D seismic reflection profiles from the deep offshore Indus Basin requires detailed quality assessment, noise characterization, and structural picking before depth conversion workflows can proceed. SeismicEnhance was developed as the pre-interpretation workstation that bridges raw SEG-Y data and the structural analysis that feeds downstream tools such as SeisDepth. The tool reflects the demands of research-grade interpretation: fast access to enhancement filters, attribute overlays, and reproducible picks that can be exported and traced back to the original data at any point.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="rule" />
+
+      <!-- COPYRIGHT BLOCK -->
+      <div class="copyright-block">
+        <div class="copyright-left">
+          <div class="copyright-logo">SeismicEnhance</div>
+          <div class="copyright-line">
+            Created by Yasir Shahzad &nbsp;&middot;&nbsp; &copy; <span id="copy-year"></span> SeismicEnhance. All rights reserved.
+          </div>
+          <div class="copyright-body">
+            This documentation and all associated content — including text, diagrams, equations, examples, and worked tutorials — are the intellectual property of SeismicEnhance and are protected under applicable copyright law. Reproduction, redistribution, or adaptation of any part of this documentation, in whole or in part, in any form or by any means (electronic, mechanical, photocopying, recording, or otherwise), without the prior written permission of SeismicEnhance, is strictly prohibited.
+          </div>
+          <div class="copyright-body">
+            The geophysical equations and attribute formulations cited in this document follow standard published seismic theory (Taner et al., 1979; Sheriff &amp; Geldart, 1995; Barnes, 2007). All proprietary software implementations, interface designs, and original written content remain the exclusive property of SeismicEnhance.
+          </div>
+          <div class="copyright-permitted">
+            <div class="cp-label">Permitted use</div>
+            <div class="cp-items">
+              <div class="cp-item">&#10003; Personal and professional reference use of this documentation</div>
+              <div class="cp-item">&#10003; Citation of SeismicEnhance in academic or technical publications with attribution</div>
+              <div class="cp-item">&#10003; Sharing a link to <a href="https://seismicenhance.com" target="_blank" rel="noopener">seismicenhance.com</a> with colleagues</div>
+            </div>
+          </div>
+          <div class="copyright-restricted">
+            <div class="cp-label restricted">Restricted without written permission</div>
+            <div class="cp-items">
+              <div class="cp-item">&#10007; Copying or republishing this documentation on external websites or platforms</div>
+              <div class="cp-item">&#10007; Incorporating documentation text into commercial products or training materials</div>
+              <div class="cp-item">&#10007; Modifying and redistributing this content under a different name or brand</div>
+            </div>
+          </div>
+          <div class="copyright-contact">
+            For licensing inquiries, permissions, or to report a copyright concern, contact the SeismicEnhance team via <a href="https://seismicenhance.com" target="_blank" rel="noopener">seismicenhance.com</a>.
+          </div>
+        </div>
+        <div class="copyright-seal">
+          <svg viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="45" cy="45" r="42" stroke="rgba(0,196,178,0.25)" stroke-width="1.5"/>
+            <circle cx="45" cy="45" r="34" stroke="rgba(0,196,178,0.15)" stroke-width="1"/>
+            <text x="45" y="38" text-anchor="middle" font-family="serif" font-size="22" fill="rgba(0,196,178,0.55)" font-weight="bold">&#169;</text>
+            <text x="45" y="52" text-anchor="middle" font-family="sans-serif" font-size="6" fill="rgba(255,255,255,0.35)" letter-spacing="0.8">SEISMICENHANCE</text>
+            <text x="45" y="63" text-anchor="middle" font-family="sans-serif" font-size="6.5" fill="rgba(255,255,255,0.25)" letter-spacing="0.8">ALL RIGHTS RESERVED</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>&copy; <span class="copy-yr"></span> SeismicEnhance &middot; Created by <a href="https://www.researchgate.net/profile/Yasir-Shahzad" target="_blank" rel="noopener">Yasir Shahzad</a> &middot; <a href="https://seismicenhance.com" target="_blank" rel="noopener">seismicenhance.com</a> &middot; All rights reserved.</div>
+        <div>References: Taner et al. (1979) &middot; Sheriff &amp; Geldart (1995) &middot; Barnes (2007)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- KaTeX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      // Copyright year
+      const yr = new Date().getFullYear();
+      document.querySelectorAll('#copy-year, .copy-yr').forEach(el => el.textContent = yr);
+
+      // Render KaTeX
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false
+      });
+
+      // Scrollspy
+      const allLinks = document.querySelectorAll('.sb-nav a');
+      const allIds   = Array.from(allLinks)
+                            .map(a => a.getAttribute('href').slice(1))
+                            .filter(id => document.getElementById(id));
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            allLinks.forEach(l => l.classList.remove('active'));
+            const link = document.querySelector(`.sb-nav a[href="#${entry.target.id}"]`);
+            if (link) link.classList.add('active');
+          }
+        });
+      }, { rootMargin: '-15% 0px -75% 0px' });
+
+      allIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+
+      // Close sidebar on mobile link click
+      allLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.sidebar').classList.remove('open');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
