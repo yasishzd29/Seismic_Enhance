@@ -250,6 +250,7 @@ export function SeismicWorkstation() {
         <button className="sw-btn" onClick={exportEnhanced} disabled={!processed}>Export Enhanced</button>
         <button className="sw-btn" onClick={exportNoiseMap} disabled={!original}>Export Noise Map</button>
         <button className={`sw-btn sw-btn-accent${settings.compare ? " active" : ""}`} onClick={() => set("compare", !settings.compare)}>Compare (C)</button>
+        <button className="sw-btn" onClick={() => window.open("/documentation.html", "_blank", "noopener")}>Docs</button>
         <button className="sw-btn" onClick={() => setHelp(true)}>?</button>
       </header>
 
