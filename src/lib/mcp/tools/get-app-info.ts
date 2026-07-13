@@ -14,7 +14,7 @@ export default defineTool({
       description:
         "A fully client-side, browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles. All processing runs locally in the browser \u2014 no data is uploaded to a server.",
       supportedFormats: [".segy", ".sgy", ".sg8"],
-      maxFileSizeMB: 200,
+      maxFileSizeMB: 350,
       capabilityAreas: [
         "Display & scaling (grey/density/wiggle, colormaps, vertical/horizontal zoom, TWT & distance axes, horizontal flip)",
         "Gain (AGC, amplitude clipping, brightness, contrast)",
