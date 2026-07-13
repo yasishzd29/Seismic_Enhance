@@ -55,6 +55,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
+        <div style={{ padding: "12px 16px", borderTop: "1px solid var(--sw-border)", fontSize: 11, color: "var(--sw-text-dim)" }}>
+          Licensed under the{" "}
+          <a href="/LICENSE" target="_blank" rel="noopener noreferrer" style={{ color: "var(--sw-accent)" }}>
+            MIT License
+          </a>
+          .
+        </div>
       </div>
     </div>
   );
