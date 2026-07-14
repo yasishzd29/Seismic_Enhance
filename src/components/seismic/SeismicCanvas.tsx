@@ -43,6 +43,7 @@ export function SeismicCanvas({
   const [vp, setVp] = useState<Viewport>({ originX: 0, originY: 0, base: 1 });
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const activePick = useRef<Pick | null>(null);
+  const hoverImg = useRef<{ trace: number; time: number } | null>(null);
   const [, force] = useState(0);
 
   const sx = vp.base * settings.horizontalScale;
@@ -132,38 +133,161 @@ export function SeismicCanvas({
       x: vp.originX + (flip ? imgW - trace : trace) * sx,
       y: vp.originY + time * sy,
     });
-    const allPicks = activePick.current ? [...picks, activePick.current] : picks;
-    for (const pick of allPicks) {
-      if (pick.points.length === 0) continue;
-      ctx.strokeStyle = pick.color;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash(pick.type === "fault" ? [6, 4] : []);
+    const drawSmooth = (pts: { x: number; y: number }[]) => {
+      if (pts.length < 2) return;
       ctx.beginPath();
-      pick.points.forEach((p, i) => {
-        const sc = toScreen(p.trace, p.time);
-        if (i === 0) ctx.moveTo(sc.x, sc.y);
-        else ctx.lineTo(sc.x, sc.y);
-      });
+      ctx.moveTo(pts[0].x, pts[0].y);
+      if (pts.length === 2) {
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.stroke();
+        return;
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2] || p2;
+        const t = 0.5; // tension
+        const cp1x = p1.x + ((p2.x - p0.x) / 6) * t * 2;
+        const cp1y = p1.y + ((p2.y - p0.y) / 6) * t * 2;
+        const cp2x = p2.x - ((p3.x - p1.x) / 6) * t * 2;
+        const cp2y = p2.y - ((p3.y - p1.y) / 6) * t * 2;
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+      }
       ctx.stroke();
+    };
+
+    const drawPick = (pick: Pick, index: number | null, isActive: boolean) => {
+      if (pick.points.length === 0) return;
+      const sPts = pick.points.map((p) => toScreen(p.trace, p.time));
+      // Rubber-band preview point for active pick
+      let previewPts = sPts;
+      if (isActive && hoverImg.current) {
+        const hv = toScreen(hoverImg.current.trace, hoverImg.current.time);
+        previewPts = [...sPts, hv];
+      }
+
+      // Soft shadow/halo underneath for readability
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.setLineDash([]);
-      // fault throw triangles
-      if (pick.type === "fault" && pick.points.length >= 2) {
-        for (let i = 0; i < pick.points.length - 1; i += 2) {
-          const sc = toScreen(pick.points[i].trace, pick.points[i].time);
-          ctx.fillStyle = pick.color;
+      if (pick.type === "horizon") drawSmooth(previewPts);
+      else {
+        ctx.beginPath();
+        previewPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Main stroke
+      ctx.save();
+      ctx.strokeStyle = pick.color;
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      // Solid committed segments, dashed for the rubber-band segment
+      if (isActive && previewPts.length > sPts.length && sPts.length >= 1) {
+        // Draw committed portion
+        if (pick.type === "horizon" && sPts.length >= 2) drawSmooth(sPts);
+        else if (sPts.length >= 2) {
           ctx.beginPath();
-          ctx.moveTo(sc.x, sc.y);
-          ctx.lineTo(sc.x - 5, sc.y - 4);
-          ctx.lineTo(sc.x - 5, sc.y + 4);
-          ctx.fill();
+          sPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+        }
+        // Dashed rubber band from last committed to hover
+        const last = sPts[sPts.length - 1];
+        const hv = previewPts[previewPts.length - 1];
+        ctx.setLineDash([5, 4]);
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(hv.x, hv.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      } else {
+        if (pick.type === "fault") ctx.setLineDash([7, 4]);
+        if (pick.type === "horizon") drawSmooth(sPts);
+        else {
+          ctx.beginPath();
+          sPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      // Fault throw ticks: perpendicular ticks on hanging-wall side, evenly spaced
+      if (pick.type === "fault" && sPts.length >= 2) {
+        ctx.save();
+        ctx.strokeStyle = pick.color;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < sPts.length - 1; i++) {
+          const a = sPts[i];
+          const b = sPts[i + 1];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy) || 1;
+          // perpendicular (right side)
+          const px = -dy / len;
+          const py = dx / len;
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + px * 8, my + py * 8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Vertex markers (larger, with white halo). Highlight last vertex while active.
+      for (let i = 0; i < sPts.length; i++) {
+        const p = sPts[i];
+        const isLast = isActive && i === sPts.length - 1;
+        const r = isLast ? 5 : 3.5;
+        ctx.beginPath();
+        ctx.fillStyle = "#0d1117";
+        ctx.arc(p.x, p.y, r + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = isLast ? "#ffffff" : pick.color;
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (isLast) {
+          ctx.beginPath();
+          ctx.strokeStyle = pick.color;
+          ctx.lineWidth = 2;
+          ctx.arc(p.x, p.y, r + 2, 0, Math.PI * 2);
+          ctx.stroke();
         }
       }
-      for (const p of pick.points) {
-        const sc = toScreen(p.trace, p.time);
+
+      // Label near first vertex
+      if (index !== null && sPts.length > 0) {
+        const first = sPts[0];
+        const label = `${pick.type === "horizon" ? "H" : "F"}${index + 1}`;
+        ctx.font = "bold 10px JetBrains Mono";
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        const tw = ctx.measureText(label).width;
+        const lx = first.x + 8;
+        const ly = first.y - 10;
+        ctx.fillStyle = "rgba(13,17,23,0.85)";
+        ctx.fillRect(lx - 3, ly - 7, tw + 6, 14);
+        ctx.strokeStyle = pick.color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lx - 3, ly - 7, tw + 6, 14);
         ctx.fillStyle = pick.color;
-        ctx.fillRect(sc.x - 1.5, sc.y - 1.5, 3, 3);
+        ctx.fillText(label, lx, ly);
       }
-    }
+    };
+
+    picks.forEach((p, i) => drawPick(p, i, false));
+    if (activePick.current) drawPick(activePick.current, picks.length, true);
 
     // ---- Axes (drawn last so they sit on top, re-rendered cleanly each frame) ----
     if (!settings.compare) {
@@ -302,15 +426,53 @@ export function SeismicCanvas({
     dragRef.current = { x: e.clientX, y: e.clientY, ox: vp.originX, oy: vp.originY };
   };
 
+  const finishActive = () => {
+    if (activePick.current && activePick.current.points.length > 1) {
+      const finished = activePick.current;
+      setPicks((p) => [...p, finished]);
+    }
+    activePick.current = null;
+    force((n) => n + 1);
+  };
+
+  const cancelActive = () => {
+    activePick.current = null;
+    force((n) => n + 1);
+  };
+
+  const undoLastPoint = () => {
+    if (activePick.current && activePick.current.points.length > 0) {
+      activePick.current.points.pop();
+      if (activePick.current.points.length === 0) activePick.current = null;
+      force((n) => n + 1);
+    }
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    if (activePick.current && (settings.horizonMode || settings.faultMode)) {
+      e.preventDefault();
+      finishActive();
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (!activePick.current) return;
+      if (e.key === "Enter") { e.preventDefault(); finishActive(); }
+      else if (e.key === "Escape") { e.preventDefault(); cancelActive(); }
+      else if (e.key === "Backspace") { e.preventDefault(); undoLastPoint(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setPicks]);
+
   const handleContextMenu = (e: React.MouseEvent) => {
     if (activePick.current && (settings.horizonMode || settings.faultMode)) {
       e.preventDefault();
-      if (activePick.current.points.length > 1) {
-        const finished = activePick.current;
-        setPicks((p) => [...p, finished]);
-      }
-      activePick.current = null;
-      force((n) => n + 1);
+      finishActive();
     }
   };
 
@@ -321,6 +483,13 @@ export function SeismicCanvas({
     }
     if (grid) {
       const c = imgCoords(e.clientX, e.clientY);
+      // Track hover position for rubber-band preview during active picking
+      if (activePick.current && (settings.horizonMode || settings.faultMode)) {
+        hoverImg.current = c;
+        force((n) => n + 1);
+      } else {
+        hoverImg.current = null;
+      }
       if (c.trace >= 0 && c.trace < grid.width && c.time >= 0 && c.time < grid.height) {
         const amp = grid.data[c.time * grid.width + c.trace] * 2 - 1;
         onReadout({ trace: c.trace, time: c.time, amp });
@@ -342,10 +511,37 @@ export function SeismicCanvas({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={() => { handleMouseUp(); onReadout(null); }}
+      onMouseLeave={() => { handleMouseUp(); onReadout(null); hoverImg.current = null; force((n) => n + 1); }}
       onContextMenu={handleContextMenu}
+      onDoubleClick={handleDoubleClick}
     >
       <canvas ref={canvasRef} style={{ display: "block" }} />
+      {(settings.horizonMode || settings.faultMode) && processed && (
+        <div
+          style={{
+            position: "absolute",
+            top: 8,
+            left: 8,
+            padding: "6px 10px",
+            background: "rgba(13,17,23,0.9)",
+            border: `1px solid ${settings.pickColor}`,
+            borderRadius: 4,
+            fontSize: 11,
+            color: "var(--sw-text)",
+            fontFamily: "JetBrains Mono, monospace",
+            pointerEvents: "none",
+            lineHeight: 1.5,
+          }}
+        >
+          <div style={{ color: settings.pickColor, fontWeight: 600 }}>
+            {settings.horizonMode ? "● HORIZON" : "● FAULT"}
+            {activePick.current ? `  ·  ${activePick.current.points.length} pt${activePick.current.points.length === 1 ? "" : "s"}` : ""}
+          </div>
+          <div style={{ color: "var(--sw-text-dim)", fontSize: 10 }}>
+            click add · dbl-click / right-click / Enter finish · Backspace undo · Esc cancel
+          </div>
+        </div>
+      )}
       {!processed && (
         <div
           style={{
