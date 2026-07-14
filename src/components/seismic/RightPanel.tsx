@@ -3,12 +3,47 @@ import { snrColor } from "../../lib/seismic/colormaps";
 import type { Grid } from "../../lib/seismic/processing";
 import { snrMap, spectrum, type TraceStats } from "../../lib/seismic/processing";
 
-const NOISE_INFO: Record<TraceStats["noiseType"], { icon: string; color: string; label: string; desc: string }> = {
-  random: { icon: "🔴", color: "var(--sw-red)", label: "Random noise", desc: "High trace-to-trace variance with a flat (white) spectrum — typical ambient/background noise." },
-  coherent: { icon: "🟠", color: "var(--sw-orange)", label: "Coherent noise (multiples)", desc: "Periodic banding in the time direction suggests multiples or coherent interference." },
-  acquisition: { icon: "🟡", color: "var(--sw-yellow)", label: "Acquisition noise", desc: "Energy bursts concentrated in specific traces, often from bad channels or shot artifacts." },
-  clean: { icon: "🟢", color: "var(--sw-green)", label: "Low noise", desc: "Section appears clean with strong coherent reflectors and limited residual noise." },
+const TYPE_INFO: Record<TraceStats["noiseType"], { color: string; label: string; desc: string }> = {
+  "coherent-dominant": {
+    color: "var(--sw-green)",
+    label: "Coherent-dominant",
+    desc: "The section's energy is dominated by coherent reflector signal (peaked spectrum with roll-off), not random noise.",
+  },
+  "random-dominant": {
+    color: "var(--sw-red)",
+    label: "Random-dominant",
+    desc: "The section's energy is dominated by broadband random noise (flat/white spectrum).",
+  },
+  "coherent-noise": {
+    color: "var(--sw-orange)",
+    label: "Coherent noise present",
+    desc: "Narrowband spikes or periodic banding suggest coherent noise such as multiples or acquisition artifacts.",
+  },
 };
+
+const LEVEL_INFO: Record<TraceStats["noiseLevel"], { icon: string; color: string; label: string }> = {
+  low: { icon: "🟢", color: "var(--sw-green)", label: "Low noise" },
+  moderate: { icon: "🟡", color: "var(--sw-yellow)", label: "Moderate noise" },
+  high: { icon: "🔴", color: "var(--sw-red)", label: "High noise" },
+};
+
+function buildSummary(stats: TraceStats): string {
+  const snr = `${stats.snrDb.toFixed(1)} dB`;
+  const pct = `${stats.pctLowSnr.toFixed(1)}%`;
+  const { noiseType, noiseLevel } = stats;
+
+  if (noiseType === "coherent-dominant" && noiseLevel === "low") {
+    return `Section appears clean with strong coherent reflectors and limited residual noise (SNR ${snr}, ${pct} low-SNR traces).`;
+  }
+  if (noiseType === "coherent-dominant") {
+    return `Strong coherent reflectors are visible, but the estimated SNR is low (${snr}) and ${pct} of traces fall below the SNR threshold. Consider reprocessing or masking low-SNR zones.`;
+  }
+  if (noiseType === "random-dominant") {
+    return `The section is dominated by broadband random noise (SNR ${snr}, ${pct} low-SNR traces). It may need filtering or stacking before interpretation.`;
+  }
+  // coherent-noise
+  return `Coherent noise (multiples or acquisition artifacts) appears present. SNR is ${snr} with ${pct} of traces below the SNR threshold — consider targeted demultiple/denoise before interpretation.`;
+}
 
 export function RightPanel({
   grid,
@@ -99,7 +134,8 @@ export function RightPanel({
     }
   }, [grid, stats]);
 
-  const noise = stats ? NOISE_INFO[stats.noiseType] : null;
+  const typeInfo = stats ? TYPE_INFO[stats.noiseType] : null;
+  const levelInfo = stats ? LEVEL_INFO[stats.noiseLevel] : null;
 
   return (
     <div className="sw-panel" style={{ width: 260, flexShrink: 0 }}>
@@ -143,13 +179,24 @@ export function RightPanel({
             </div>
           )}
 
-          {noise && (
+          {stats && levelInfo && typeInfo && (
             <div>
-              <div className="sw-label"><span>Noise Type (estimate)</span></div>
-              <div className="sw-badge" style={{ borderColor: noise.color, color: noise.color }}>
-                <span>{noise.icon}</span> {noise.label}
+              <div className="sw-label"><span>Noise Assessment</span></div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}>Noise Level</span>
+                  <div className="sw-badge" style={{ borderColor: levelInfo.color, color: levelInfo.color }}>
+                    <span>{levelInfo.icon}</span> {levelInfo.label}
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}>Noise Type</span>
+                  <div className="sw-badge" style={{ borderColor: typeInfo.color, color: typeInfo.color }}>
+                    {typeInfo.label}
+                  </div>
+                </div>
               </div>
-              <div style={{ fontSize: 10, color: "var(--sw-text-dim)", marginTop: 6, lineHeight: 1.4 }}>{noise.desc}</div>
+              <div style={{ fontSize: 10, color: "var(--sw-text-dim)", marginTop: 8, lineHeight: 1.4 }}>{buildSummary(stats)}</div>
             </div>
           )}
         </div>

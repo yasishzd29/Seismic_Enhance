@@ -530,7 +530,8 @@ export interface TraceStats {
   noisePower: number;
   snrDb: number;
   pctLowSnr: number;
-  noiseType: "random" | "coherent" | "acquisition" | "clean";
+  noiseType: "coherent-dominant" | "random-dominant" | "coherent-noise";
+  noiseLevel: "low" | "moderate" | "high";
 }
 
 export function computeStats(g: Grid): TraceStats {
@@ -600,11 +601,20 @@ export function computeStats(g: Grid): TraceStats {
   meanTraceE /= width;
   const burstRatio = maxTraceE / (meanTraceE + 1e-6);
 
-  let noiseType: TraceStats["noiseType"] = "clean";
-  if (pctLowSnr < 12 && traceVar < 0.004) noiseType = "clean";
-  else if (burstRatio > 4) noiseType = "acquisition";
-  else if (periodic > 0.01 && traceVar < 0.01) noiseType = "coherent";
-  else if (traceVar > 0.004) noiseType = "random";
+  // Axis 1 — noise TYPE (what kind of energy dominates), driven by spectral/
+  // structural shape only. This does NOT describe how much noise is present.
+  let noiseType: TraceStats["noiseType"] = "coherent-dominant";
+  if (burstRatio > 4 || periodic > 0.01) noiseType = "coherent-noise";
+  else if (traceVar > 0.004) noiseType = "random-dominant";
+  else noiseType = "coherent-dominant";
+
+  // Axis 2 — noise LEVEL (how much noise is present), driven ONLY by the
+  // numeric SNR and % low-SNR values shown in the panel, so the badge can
+  // never contradict those numbers.
+  let noiseLevel: TraceStats["noiseLevel"] = "high";
+  if (snrDb > 3 && pctLowSnr < 30) noiseLevel = "low";
+  else if (snrDb > -3 && pctLowSnr < 60) noiseLevel = "moderate";
+  else noiseLevel = "high";
 
   return {
     totalTraces: width,
@@ -614,6 +624,7 @@ export function computeStats(g: Grid): TraceStats {
     snrDb,
     pctLowSnr,
     noiseType,
+    noiseLevel,
   };
 }
 
