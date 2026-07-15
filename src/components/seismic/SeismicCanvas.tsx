@@ -389,6 +389,56 @@ export function SeismicCanvas({
     };
   };
 
+  // Convert an image (trace,time) point to screen pixels within the wrapper.
+  const toScreenPx = (trace: number, time: number) => {
+    const imgW = processed ? processed.width : 0;
+    return {
+      x: vp.originX + (settings.flipHorizontal ? imgW - trace : trace) * sx,
+      y: vp.originY + time * sy,
+    };
+  };
+
+  // Hit-test committed picks. Returns nearest vertex within threshold,
+  // else nearest segment (for insertion), else null.
+  const hitTestPicks = (clientX: number, clientY: number) => {
+    if (!wrapRef.current) return null;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const VERT_R = 10; // px
+    const SEG_R = 6;  // px
+    let bestV: { pickIdx: number; vertexIdx: number; d: number } | null = null;
+    for (let pi = 0; pi < picks.length; pi++) {
+      const pk = picks[pi];
+      for (let vi = 0; vi < pk.points.length; vi++) {
+        const s = toScreenPx(pk.points[vi].trace, pk.points[vi].time);
+        const d = Math.hypot(s.x - px, s.y - py);
+        if (d <= VERT_R && (!bestV || d < bestV.d)) bestV = { pickIdx: pi, vertexIdx: vi, d };
+      }
+    }
+    if (bestV) return { kind: "vertex" as const, pickIdx: bestV.pickIdx, vertexIdx: bestV.vertexIdx };
+    // Segment hit
+    let bestS: { pickIdx: number; insertAt: number; d: number } | null = null;
+    for (let pi = 0; pi < picks.length; pi++) {
+      const pk = picks[pi];
+      for (let i = 0; i < pk.points.length - 1; i++) {
+        const a = toScreenPx(pk.points[i].trace, pk.points[i].time);
+        const b = toScreenPx(pk.points[i + 1].trace, pk.points[i + 1].time);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len2 = dx * dx + dy * dy || 1;
+        let t = ((px - a.x) * dx + (py - a.y) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        const cx = a.x + t * dx;
+        const cy = a.y + t * dy;
+        const d = Math.hypot(cx - px, cy - py);
+        if (d <= SEG_R && (!bestS || d < bestS.d)) bestS = { pickIdx: pi, insertAt: i + 1, d };
+      }
+    }
+    if (bestS) return { kind: "segment" as const, pickIdx: bestS.pickIdx, insertAt: bestS.insertAt };
+    return null;
+  };
+
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const rect = wrapRef.current!.getBoundingClientRect();
@@ -424,7 +474,45 @@ export function SeismicCanvas({
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if ((settings.horizonMode || settings.faultMode) && e.button === 0 && grid) {
+    if (e.button !== 0) {
+      dragRef.current = { x: e.clientX, y: e.clientY, ox: vp.originX, oy: vp.originY };
+      return;
+    }
+    // Hit-test committed picks first — allow editing without any mode toggle.
+    const hit = hitTestPicks(e.clientX, e.clientY);
+    if (hit && hit.kind === "vertex") {
+      // Shift+click to delete this vertex; plain click to drag it.
+      if (e.shiftKey) {
+        setPicks((prev) => {
+          const next = prev.slice();
+          const pk = { ...next[hit.pickIdx], points: next[hit.pickIdx].points.slice() };
+          pk.points.splice(hit.vertexIdx, 1);
+          if (pk.points.length < 2) next.splice(hit.pickIdx, 1);
+          else next[hit.pickIdx] = pk;
+          return next;
+        });
+        return;
+      }
+      editRef.current = { pickIdx: hit.pickIdx, vertexIdx: hit.vertexIdx };
+      force((n) => n + 1);
+      return;
+    }
+    if (hit && hit.kind === "segment" && (e.altKey || e.metaKey)) {
+      // Alt/⌘+click on a segment inserts a new vertex there and immediately drags it.
+      const c = imgCoords(e.clientX, e.clientY);
+      const insertAt = hit.insertAt;
+      setPicks((prev) => {
+        const next = prev.slice();
+        const pk = { ...next[hit.pickIdx], points: next[hit.pickIdx].points.slice() };
+        pk.points.splice(insertAt, 0, c);
+        next[hit.pickIdx] = pk;
+        return next;
+      });
+      editRef.current = { pickIdx: hit.pickIdx, vertexIdx: insertAt };
+      force((n) => n + 1);
+      return;
+    }
+    if ((settings.horizonMode || settings.faultMode) && grid) {
       const c = imgCoords(e.clientX, e.clientY);
       if (!activePick.current) {
         activePick.current = {
@@ -484,6 +572,20 @@ export function SeismicCanvas({
   }, [setPicks]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
+    // Right-click on a committed vertex deletes just that vertex.
+    const hit = hitTestPicks(e.clientX, e.clientY);
+    if (hit && hit.kind === "vertex" && !activePick.current) {
+      e.preventDefault();
+      setPicks((prev) => {
+        const next = prev.slice();
+        const pk = { ...next[hit.pickIdx], points: next[hit.pickIdx].points.slice() };
+        pk.points.splice(hit.vertexIdx, 1);
+        if (pk.points.length < 2) next.splice(hit.pickIdx, 1);
+        else next[hit.pickIdx] = pk;
+        return next;
+      });
+      return;
+    }
     if (activePick.current && (settings.horizonMode || settings.faultMode)) {
       e.preventDefault();
       finishActive();
@@ -491,9 +593,34 @@ export function SeismicCanvas({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    // Vertex drag on committed pick
+    if (editRef.current && grid) {
+      const c = imgCoords(e.clientX, e.clientY);
+      const { pickIdx, vertexIdx } = editRef.current;
+      setPicks((prev) => {
+        if (!prev[pickIdx]) return prev;
+        const next = prev.slice();
+        const pk = { ...next[pickIdx], points: next[pickIdx].points.slice() };
+        pk.points[vertexIdx] = c;
+        next[pickIdx] = pk;
+        return next;
+      });
+      return;
+    }
     if (dragRef.current) {
       const d = dragRef.current;
       setVp((v) => ({ ...v, originX: d.ox + (e.clientX - d.x), originY: d.oy + (e.clientY - d.y) }));
+    }
+    // Track hovered vertex on committed picks (for cursor + highlight).
+    if (!activePick.current) {
+      const hit = hitTestPicks(e.clientX, e.clientY);
+      const next = hit && hit.kind === "vertex" ? { pickIdx: hit.pickIdx, vertexIdx: hit.vertexIdx } : null;
+      const prev = hoverVertex.current;
+      const changed = (!!prev !== !!next) || (prev && next && (prev.pickIdx !== next.pickIdx || prev.vertexIdx !== next.vertexIdx));
+      if (changed) { hoverVertex.current = next; force((n) => n + 1); }
+    } else if (hoverVertex.current) {
+      hoverVertex.current = null;
+      force((n) => n + 1);
     }
     if (grid) {
       const c = imgCoords(e.clientX, e.clientY);
@@ -513,9 +640,21 @@ export function SeismicCanvas({
 
   const handleMouseUp = () => {
     dragRef.current = null;
+    if (editRef.current) {
+      editRef.current = null;
+      force((n) => n + 1);
+    }
   };
 
-  const crosshair = settings.horizonMode || settings.faultMode ? "crosshair" : dragRef.current ? "grabbing" : "crosshair";
+  const crosshair = editRef.current
+    ? "grabbing"
+    : hoverVertex.current
+    ? "move"
+    : settings.horizonMode || settings.faultMode
+    ? "crosshair"
+    : dragRef.current
+    ? "grabbing"
+    : "crosshair";
 
   return (
     <div
