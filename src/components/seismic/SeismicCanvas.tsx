@@ -691,7 +691,9 @@ export function SeismicCanvas({
             {activePick.current ? `  ·  ${activePick.current.points.length} pt${activePick.current.points.length === 1 ? "" : "s"}` : ""}
           </div>
           <div style={{ color: "var(--sw-text-dim)", fontSize: 10 }}>
-            click add · dbl-click / right-click / Enter finish · Backspace undo · Esc cancel
+            click add · dbl-click / Enter finish · Backspace undo · Esc cancel
+            <br />
+            edit: drag any dot · right-click / Shift+click a dot to delete · Alt+click a line to insert
           </div>
         </div>
       )}
