@@ -250,16 +250,28 @@ export function SeismicCanvas({
       for (let i = 0; i < sPts.length; i++) {
         const p = sPts[i];
         const isLast = isActive && i === sPts.length - 1;
-        const r = isLast ? 5 : 3.5;
+        const isHover =
+          !isActive &&
+          index !== null &&
+          hoverVertex.current &&
+          hoverVertex.current.pickIdx === index &&
+          hoverVertex.current.vertexIdx === i;
+        const isEditing =
+          !isActive &&
+          index !== null &&
+          editRef.current &&
+          editRef.current.pickIdx === index &&
+          editRef.current.vertexIdx === i;
+        const r = isLast || isEditing ? 5.5 : isHover ? 5 : 3.5;
         ctx.beginPath();
         ctx.fillStyle = "#0d1117";
         ctx.arc(p.x, p.y, r + 1.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.fillStyle = isLast ? "#ffffff" : pick.color;
+        ctx.fillStyle = isLast || isEditing || isHover ? "#ffffff" : pick.color;
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fill();
-        if (isLast) {
+        if (isLast || isEditing || isHover) {
           ctx.beginPath();
           ctx.strokeStyle = pick.color;
           ctx.lineWidth = 2;
