@@ -46,6 +46,7 @@ export function SeismicCanvas({
   const hoverImg = useRef<{ trace: number; time: number } | null>(null);
   const editRef = useRef<{ pickIdx: number; vertexIdx: number } | null>(null);
   const hoverVertex = useRef<{ pickIdx: number; vertexIdx: number } | null>(null);
+  const eraseRef = useRef<{ active: boolean; lastX: number; lastY: number } | null>(null);
   const [, force] = useState(0);
 
   const sx = vp.base * settings.horizontalScale;
@@ -478,8 +479,17 @@ export function SeismicCanvas({
       dragRef.current = { x: e.clientX, y: e.clientY, ox: vp.originX, oy: vp.originY };
       return;
     }
+    // Shift+drag anywhere = eraser: removes vertices touched by the cursor path.
+    // Takes priority when NOT starting a shift-click directly on a single vertex
+    // (that stays as "delete this vertex").
+    const preHit = hitTestPicks(e.clientX, e.clientY);
+    if (e.shiftKey && !(preHit && preHit.kind === "vertex")) {
+      eraseRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+      eraseAt(e.clientX, e.clientY);
+      return;
+    }
     // Hit-test committed picks first — allow editing without any mode toggle.
-    const hit = hitTestPicks(e.clientX, e.clientY);
+    const hit = preHit;
     if (hit && hit.kind === "vertex") {
       // Shift+click to delete this vertex; plain click to drag it.
       if (e.shiftKey) {
@@ -492,6 +502,27 @@ export function SeismicCanvas({
           return next;
         });
         return;
+      }
+      // If we are in pick mode and clicked the FIRST or LAST vertex of a
+      // committed pick of the same type, resume that pick so more points
+      // can be appended (or prepended, by reversing).
+      const targetType: "horizon" | "fault" | null = settings.horizonMode
+        ? "horizon"
+        : settings.faultMode
+        ? "fault"
+        : null;
+      if (targetType && !activePick.current) {
+        const pk = picks[hit.pickIdx];
+        if (pk && pk.type === targetType) {
+          const isFirst = hit.vertexIdx === 0;
+          const isLast = hit.vertexIdx === pk.points.length - 1;
+          if (isFirst || isLast) {
+            const pts = isLast ? pk.points.slice() : pk.points.slice().reverse();
+            activePick.current = { type: pk.type, color: pk.color, points: pts };
+            setPicks((prev) => prev.filter((_, i) => i !== hit.pickIdx));
+            return;
+          }
+        }
       }
       editRef.current = { pickIdx: hit.pickIdx, vertexIdx: hit.vertexIdx };
       force((n) => n + 1);
@@ -526,6 +557,32 @@ export function SeismicCanvas({
       return;
     }
     dragRef.current = { x: e.clientX, y: e.clientY, ox: vp.originX, oy: vp.originY };
+  };
+
+  // Erase any vertex (in ANY committed pick) whose screen distance from
+  // (clientX, clientY) is within ERASE_R. Prunes empty picks.
+  const eraseAt = (clientX: number, clientY: number) => {
+    if (!wrapRef.current) return;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const ERASE_R = 14;
+    setPicks((prev) => {
+      let changed = false;
+      const next: Pick[] = [];
+      for (const pk of prev) {
+        const kept = pk.points.filter((pt) => {
+          const s = toScreenPx(pt.trace, pt.time);
+          const hit = Math.hypot(s.x - px, s.y - py) <= ERASE_R;
+          if (hit) changed = true;
+          return !hit;
+        });
+        if (kept.length >= 2) next.push({ ...pk, points: kept });
+        else if (kept.length !== pk.points.length) changed = true;
+        else next.push(pk);
+      }
+      return changed ? next : prev;
+    });
   };
 
   const finishActive = () => {
@@ -593,6 +650,20 @@ export function SeismicCanvas({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    // Eraser drag: sample points along the segment to avoid gaps at fast moves.
+    if (eraseRef.current?.active) {
+      const { lastX, lastY } = eraseRef.current;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.ceil(dist / 8));
+      for (let i = 1; i <= steps; i++) {
+        eraseAt(lastX + (dx * i) / steps, lastY + (dy * i) / steps);
+      }
+      eraseRef.current.lastX = e.clientX;
+      eraseRef.current.lastY = e.clientY;
+      return;
+    }
     // Vertex drag on committed pick
     if (editRef.current && grid) {
       const c = imgCoords(e.clientX, e.clientY);
@@ -640,6 +711,9 @@ export function SeismicCanvas({
 
   const handleMouseUp = () => {
     dragRef.current = null;
+    if (eraseRef.current) {
+      eraseRef.current = null;
+    }
     if (editRef.current) {
       editRef.current = null;
       force((n) => n + 1);
@@ -648,6 +722,8 @@ export function SeismicCanvas({
 
   const crosshair = editRef.current
     ? "grabbing"
+    : eraseRef.current?.active
+    ? "crosshair"
     : hoverVertex.current
     ? "move"
     : settings.horizonMode || settings.faultMode
@@ -693,7 +769,9 @@ export function SeismicCanvas({
           <div style={{ color: "var(--sw-text-dim)", fontSize: 10 }}>
             click add · dbl-click / Enter finish · Backspace undo · Esc cancel
             <br />
-            edit: drag any dot · right-click / Shift+click a dot to delete · Alt+click a line to insert
+            edit: drag any dot · click endpoint of H/F to extend · Alt+click a line to insert
+            <br />
+            erase: Shift+drag to wipe part · Shift+click / right-click a dot to delete
           </div>
         </div>
       )}
