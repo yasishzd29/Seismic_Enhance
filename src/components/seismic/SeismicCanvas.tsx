@@ -44,6 +44,8 @@ export function SeismicCanvas({
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const activePick = useRef<Pick | null>(null);
   const hoverImg = useRef<{ trace: number; time: number } | null>(null);
+  const editRef = useRef<{ pickIdx: number; vertexIdx: number } | null>(null);
+  const hoverVertex = useRef<{ pickIdx: number; vertexIdx: number } | null>(null);
   const [, force] = useState(0);
 
   const sx = vp.base * settings.horizontalScale;
