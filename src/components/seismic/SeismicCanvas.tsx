@@ -73,9 +73,14 @@ export function SeismicCanvas({
     if (!canvas || !wrap) return;
     const W = wrap.clientWidth;
     const H = wrap.clientHeight;
-    canvas.width = W;
-    canvas.height = H;
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
     const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#0d1117";
     ctx.fillRect(0, 0, W, H);
     if (!processed) return;
