@@ -12,6 +12,8 @@ export interface Settings {
   showDistanceAxis: boolean;
   traceSpacing: number; // meters per trace; 0 = blank/unknown
   distanceUnit: "m" | "km";
+  showDepthAxis: boolean;
+  velocityMps: number;
   flipHorizontal: boolean;
   // seismic attributes
   attribute: AttributeKind;
@@ -60,6 +62,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showDistanceAxis: true,
   traceSpacing: 0,
   distanceUnit: "km",
+  showDepthAxis: false,
+  velocityMps: 2500,
   flipHorizontal: false,
   attribute: "none",
   attributeColormap: "Plasma",
@@ -93,13 +97,58 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const FILTER_KEYS: (keyof Settings)[] = [
-  "agc", "clipPct", "brightness", "contrast",
-  "noiseHighlight", "incoherent", "freqDecomp", "envelope",
-  "medianOn", "dipOn", "sharpenOn",
+  "agc",
+  "clipPct",
+  "brightness",
+  "contrast",
+  "noiseHighlight",
+  "incoherent",
+  "freqDecomp",
+  "envelope",
+  "medianOn",
+  "dipOn",
+  "sharpenOn",
 ];
 
 export interface Pick {
+  id: string;
+  name: string;
   type: "horizon" | "fault";
   color: string;
+  visible: boolean;
   points: { trace: number; time: number }[];
 }
+
+export interface Marker {
+  id: string;
+  label: string;
+  color: string;
+  trace: number;
+  time: number;
+}
+
+export interface Hotkeys {
+  horizonMode: string;
+  faultMode: string;
+  noiseHighlight: string;
+  envelope: string;
+  compare: string;
+  resetView: string;
+  help: string;
+  undo: string;
+  redo: string;
+  shortcuts: string;
+}
+
+export const DEFAULT_HOTKEYS: Hotkeys = {
+  horizonMode: "h",
+  faultMode: "f",
+  noiseHighlight: "n",
+  envelope: "e",
+  compare: "c",
+  resetView: "r",
+  help: "?",
+  undo: "u",
+  redo: "y",
+  shortcuts: "k",
+};

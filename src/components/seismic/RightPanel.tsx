@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { snrColor } from "../../lib/seismic/colormaps";
 import type { Grid } from "../../lib/seismic/processing";
 import { snrMap, spectrum, type TraceStats } from "../../lib/seismic/processing";
+import type { SegyMetadata } from "../../lib/seismic/segy";
 
 const TYPE_INFO: Record<TraceStats["noiseType"], { color: string; label: string; desc: string }> = {
   "coherent-dominant": {
@@ -21,11 +22,12 @@ const TYPE_INFO: Record<TraceStats["noiseType"], { color: string; label: string;
   },
 };
 
-const LEVEL_INFO: Record<TraceStats["noiseLevel"], { icon: string; color: string; label: string }> = {
-  low: { icon: "🟢", color: "var(--sw-green)", label: "Low noise" },
-  moderate: { icon: "🟡", color: "var(--sw-yellow)", label: "Moderate noise" },
-  high: { icon: "🔴", color: "var(--sw-red)", label: "High noise" },
-};
+const LEVEL_INFO: Record<TraceStats["noiseLevel"], { icon: string; color: string; label: string }> =
+  {
+    low: { icon: "🟢", color: "var(--sw-green)", label: "Low noise" },
+    moderate: { icon: "🟡", color: "var(--sw-yellow)", label: "Moderate noise" },
+    high: { icon: "🔴", color: "var(--sw-red)", label: "High noise" },
+  };
 
 function buildSummary(stats: TraceStats): string {
   const snr = `${stats.snrDb.toFixed(1)} dB`;
@@ -41,24 +43,28 @@ function buildSummary(stats: TraceStats): string {
   if (noiseType === "random-dominant") {
     return `The section is dominated by broadband random noise (SNR ${snr}, ${pct} low-SNR traces). It may need filtering or stacking before interpretation.`;
   }
-  // coherent-noise
   return `Coherent noise (multiples or acquisition artifacts) appears present. SNR is ${snr} with ${pct} of traces below the SNR threshold — consider targeted demultiple/denoise before interpretation.`;
 }
 
 export function RightPanel({
   grid,
   stats,
+  processedStats,
+  metadata,
+  pipelinePhase,
   onRecompute,
   snrCanvasRef,
 }: {
   grid: Grid | null;
   stats: TraceStats | null;
+  processedStats: TraceStats | null;
+  metadata: SegyMetadata | null;
+  pipelinePhase: string;
   onRecompute: () => void;
   snrCanvasRef: React.RefObject<HTMLCanvasElement | null>;
 }) {
   const specRef = useRef<HTMLCanvasElement>(null);
 
-  // SNR thumbnail
   useEffect(() => {
     const cv = snrCanvasRef.current;
     if (!cv || !grid) return;
@@ -84,7 +90,6 @@ export function RightPanel({
     cv.getContext("2d")!.putImageData(img, 0, 0);
   }, [grid, stats, snrCanvasRef]);
 
-  // spectrum chart
   useEffect(() => {
     const cv = specRef.current;
     if (!cv || !grid) return;
@@ -108,7 +113,6 @@ export function RightPanel({
     ctx.strokeStyle = "#56d364";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    // dominant band detection (peak above mean)
     let peakIdx = 0;
     const mean = powerDb.reduce((a, b) => a + b, 0) / powerDb.length;
     for (let i = 0; i < powerDb.length; i++) {
@@ -138,42 +142,111 @@ export function RightPanel({
   const levelInfo = stats ? LEVEL_INFO[stats.noiseLevel] : null;
 
   return (
-    <div className="sw-panel" style={{ width: 260, flexShrink: 0 }}>
+    <div className="sw-panel" style={{ width: 280, flexShrink: 0 }}>
       <div className="sw-section-header" style={{ cursor: "default" }}>
-        <span>Noise Diagnostics</span>
-        <button className="sw-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={onRecompute} disabled={!grid}>
+        <span>Diagnostics</span>
+        <button
+          className="sw-btn"
+          style={{ padding: "2px 6px", fontSize: 10 }}
+          onClick={onRecompute}
+          disabled={!grid}
+        >
           Recompute
         </button>
       </div>
 
-      {!grid && <div style={{ padding: 12, fontSize: 12, color: "var(--sw-text-dim)" }}>Load a section to view diagnostics.</div>}
+      {!grid && (
+        <div style={{ padding: 12, fontSize: 12, color: "var(--sw-text-dim)" }}>
+          Load a section to view diagnostics and metadata.
+        </div>
+      )}
 
       {grid && (
         <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>
+            Pipeline stage:{" "}
+            <span style={{ color: "var(--sw-text)" }}>{pipelinePhase || "Idle"}</span>
+          </div>
+
           <div>
-            <div className="sw-label"><span>Signal-to-Noise Map</span></div>
-            <canvas ref={snrCanvasRef} style={{ width: "100%", border: "1px solid var(--sw-border-soft)", display: "block" }} />
+            <div className="sw-label">
+              <span>Signal-to-Noise Map</span>
+            </div>
+            <canvas
+              ref={snrCanvasRef}
+              style={{ width: "100%", border: "1px solid var(--sw-border-soft)", display: "block" }}
+            />
             <div style={{ fontSize: 10, color: "var(--sw-text-dim)", marginTop: 4 }}>
               Low-SNR zones appear red — target for masking or reprocessing.
             </div>
           </div>
 
           <div>
-            <div className="sw-label"><span>Amplitude Spectrum</span><span className="sw-mono">dB</span></div>
-            <canvas ref={specRef} style={{ width: "100%", border: "1px solid var(--sw-border-soft)", display: "block" }} />
+            <div className="sw-label">
+              <span>Amplitude Spectrum</span>
+              <span className="sw-mono">dB</span>
+            </div>
+            <canvas
+              ref={specRef}
+              style={{ width: "100%", border: "1px solid var(--sw-border-soft)", display: "block" }}
+            />
           </div>
 
           {stats && (
             <div>
-              <div className="sw-label"><span>Trace Statistics</span></div>
+              <div className="sw-label">
+                <span>Raw Trace Statistics</span>
+              </div>
               <table className="sw-stat-table">
                 <tbody>
-                  <tr><td>Total traces</td><td>{stats.totalTraces}</td></tr>
-                  <tr><td>Mean amplitude</td><td>{stats.meanAmp.toFixed(3)}</td></tr>
-                  <tr><td>RMS amplitude</td><td>{stats.rmsAmp.toFixed(3)}</td></tr>
-                  <tr><td>Noise power</td><td>{stats.noisePower.toFixed(4)}</td></tr>
-                  <tr><td>Estimated SNR</td><td>{stats.snrDb.toFixed(1)} dB</td></tr>
-                  <tr><td>% low-SNR traces</td><td>{stats.pctLowSnr.toFixed(1)}%</td></tr>
+                  <tr>
+                    <td>Total traces</td>
+                    <td>{stats.totalTraces}</td>
+                  </tr>
+                  <tr>
+                    <td>Mean amplitude</td>
+                    <td>{stats.meanAmp.toFixed(3)}</td>
+                  </tr>
+                  <tr>
+                    <td>RMS amplitude</td>
+                    <td>{stats.rmsAmp.toFixed(3)}</td>
+                  </tr>
+                  <tr>
+                    <td>Noise power</td>
+                    <td>{stats.noisePower.toFixed(4)}</td>
+                  </tr>
+                  <tr>
+                    <td>Estimated SNR</td>
+                    <td>{stats.snrDb.toFixed(1)} dB</td>
+                  </tr>
+                  <tr>
+                    <td>% low-SNR traces</td>
+                    <td>{stats.pctLowSnr.toFixed(1)}%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {stats && processedStats && (
+            <div>
+              <div className="sw-label">
+                <span>QA Delta (Processed - Raw)</span>
+              </div>
+              <table className="sw-stat-table">
+                <tbody>
+                  <tr>
+                    <td>SNR delta</td>
+                    <td>{(processedStats.snrDb - stats.snrDb).toFixed(2)} dB</td>
+                  </tr>
+                  <tr>
+                    <td>Low-SNR trace delta</td>
+                    <td>{(processedStats.pctLowSnr - stats.pctLowSnr).toFixed(2)}%</td>
+                  </tr>
+                  <tr>
+                    <td>RMS amplitude delta</td>
+                    <td>{(processedStats.rmsAmp - stats.rmsAmp).toFixed(3)}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -181,22 +254,92 @@ export function RightPanel({
 
           {stats && levelInfo && typeInfo && (
             <div>
-              <div className="sw-label"><span>Noise Assessment</span></div>
+              <div className="sw-label">
+                <span>Noise Assessment</span>
+              </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}>Noise Level</span>
-                  <div className="sw-badge" style={{ borderColor: levelInfo.color, color: levelInfo.color }}>
+                  <span
+                    style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}
+                  >
+                    Noise Level
+                  </span>
+                  <div
+                    className="sw-badge"
+                    style={{ borderColor: levelInfo.color, color: levelInfo.color }}
+                  >
                     <span>{levelInfo.icon}</span> {levelInfo.label}
                   </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}>Noise Type</span>
-                  <div className="sw-badge" style={{ borderColor: typeInfo.color, color: typeInfo.color }}>
+                  <span
+                    style={{ fontSize: 10, color: "var(--sw-text-dim)", width: 68, flexShrink: 0 }}
+                  >
+                    Noise Type
+                  </span>
+                  <div
+                    className="sw-badge"
+                    style={{ borderColor: typeInfo.color, color: typeInfo.color }}
+                  >
                     {typeInfo.label}
                   </div>
                 </div>
               </div>
-              <div style={{ fontSize: 10, color: "var(--sw-text-dim)", marginTop: 8, lineHeight: 1.4 }}>{buildSummary(stats)}</div>
+              <div
+                style={{ fontSize: 10, color: "var(--sw-text-dim)", marginTop: 8, lineHeight: 1.4 }}
+              >
+                {buildSummary(stats)}
+              </div>
+            </div>
+          )}
+
+          {metadata && (
+            <div>
+              <div className="sw-label">
+                <span>SEG-Y metadata</span>
+              </div>
+              <table className="sw-stat-table">
+                <tbody>
+                  <tr>
+                    <td>Sample interval</td>
+                    <td>{metadata.sampleIntervalUs} µs</td>
+                  </tr>
+                  <tr>
+                    <td>Sample format</td>
+                    <td>
+                      {metadata.sampleFormat} ({metadata.sampleFormatName})
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>CDP / Inline</td>
+                    <td>
+                      {metadata.traceHeaderSummary.cdp} / {metadata.traceHeaderSummary.inline}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Crossline / Offset</td>
+                    <td>
+                      {metadata.traceHeaderSummary.crossline} / {metadata.traceHeaderSummary.offset}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Source X / Y</td>
+                    <td>
+                      {metadata.traceHeaderSummary.sourceX} / {metadata.traceHeaderSummary.sourceY}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div
+                style={{
+                  marginTop: 6,
+                  fontSize: 10,
+                  color: "var(--sw-text-dim)",
+                  lineHeight: 1.45,
+                }}
+              >
+                Header preview: {metadata.textualHeaderPreview || "N/A"}
+              </div>
             </div>
           )}
         </div>
