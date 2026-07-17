@@ -259,14 +259,7 @@ function nextPow2(n: number) {
 // ===================== Seismic Attributes =====================
 // Attribute identifiers. "none" leaves the amplitude display untouched.
 export type AttributeKind =
-  | "none"
-  | "envelope"
-  | "phase"
-  | "frequency"
-  | "cosphase"
-  | "sweetness"
-  | "rms"
-  | "similarity";
+  "none" | "envelope" | "phase" | "frequency" | "cosphase" | "sweetness" | "rms" | "similarity";
 
 export const ATTRIBUTE_LABELS: { value: AttributeKind; label: string }[] = [
   { value: "none", label: "None (Amplitude)" },
@@ -400,7 +393,8 @@ export function computeAttribute(g: Grid, kind: AttributeKind, windowSamples = 5
   const out = new Float32Array(width * height);
 
   if (kind === "phase") {
-    for (let i = 0; i < out.length; i++) out[i] = (Math.atan2(im[i], re[i]) + Math.PI) / (2 * Math.PI);
+    for (let i = 0; i < out.length; i++)
+      out[i] = (Math.atan2(im[i], re[i]) + Math.PI) / (2 * Math.PI);
     return { data: out, width, height };
   }
   if (kind === "cosphase") {
@@ -629,7 +623,7 @@ export function computeStats(g: Grid): TraceStats {
 }
 
 // Render a luma grid into ImageData with display options.
-import { COLORMAPS, heatColor } from "./colormaps";
+import { heatColor, sampleColormap } from "./colormaps";
 
 export interface RenderOptions {
   mode: "grey" | "density" | "wiggle";
@@ -645,7 +639,6 @@ export function gridToImageData(
 ): ImageData {
   const { width, height } = g;
   const img = new ImageData(width, height);
-  const cmap = COLORMAPS[opts.colormap] || COLORMAPS.Greys;
 
   if (rgb) {
     for (let i = 0; i < width * height; i++) {
@@ -685,7 +678,7 @@ export function gridToImageData(
         const v = t * 255;
         img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
       } else {
-        const c = cmap(t);
+        const c = sampleColormap(opts.colormap, t);
         img.data[i * 4] = c[0];
         img.data[i * 4 + 1] = c[1];
         img.data[i * 4 + 2] = c[2];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Grid } from "../../lib/seismic/processing";
-import type { Pick, Settings } from "./settings";
+import type { Marker, Pick, Settings } from "./settings";
 
 interface Viewport {
   originX: number;
@@ -20,6 +20,7 @@ export function SeismicCanvas({
   set,
   msPerSample,
   picks,
+  markers,
   setPicks,
   loading,
   onReadout,
@@ -33,6 +34,7 @@ export function SeismicCanvas({
   set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   msPerSample: number;
   picks: Pick[];
+  markers: Marker[];
   setPicks: (updater: (p: Pick[]) => Pick[]) => void;
   loading: boolean;
   onReadout: ReadoutHandlers["onReadout"];
@@ -306,8 +308,30 @@ export function SeismicCanvas({
       }
     };
 
-    picks.forEach((p, i) => drawPick(p, i, false));
+    picks.filter((pick) => pick.visible).forEach((p, i) => drawPick(p, i, false));
     if (activePick.current) drawPick(activePick.current, picks.length, true);
+
+    for (const marker of markers) {
+      const p = toScreen(marker.trace, marker.time);
+      if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) continue;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = marker.color;
+      ctx.fill();
+      ctx.strokeStyle = "#0d1117";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = "10px JetBrains Mono";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      const text = marker.label;
+      const tw = ctx.measureText(text).width;
+      ctx.fillStyle = "rgba(13,17,23,0.85)";
+      ctx.fillRect(p.x + 7, p.y - 8, tw + 8, 15);
+      ctx.fillStyle = marker.color;
+      ctx.fillText(text, p.x + 11, p.y);
+    }
 
     // ---- Axes (drawn last so they sit on top, re-rendered cleanly each frame) ----
     if (!settings.compare) {
@@ -323,7 +347,12 @@ export function SeismicCanvas({
         const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
         const msPerPx = msPerSample / sy;
         let stepMs = nice[nice.length - 1];
-        for (const n of nice) { if (n / msPerPx >= 48) { stepMs = n; break; } }
+        for (const n of nice) {
+          if (n / msPerPx >= 48) {
+            stepMs = n;
+            break;
+          }
+        }
         const totalMs = processed.height * msPerSample;
         ctx.strokeStyle = "rgba(139,148,158,0.25)";
         ctx.fillStyle = "#8b949e";
@@ -340,7 +369,8 @@ export function SeismicCanvas({
           ctx.fillRect(imgLeft + 1, y - 6, 44, 12);
           ctx.fillStyle = "#8b949e";
           const sec = t / 1000;
-          const secLabel = stepMs >= 1000 ? `${Math.round(sec)} s` : `${sec.toFixed(stepMs >= 100 ? 1 : 2)} s`;
+          const secLabel =
+            stepMs >= 1000 ? `${Math.round(sec)} s` : `${sec.toFixed(stepMs >= 100 ? 1 : 2)} s`;
           ctx.fillText(secLabel, imgLeft + 3, y);
         }
       }
@@ -354,7 +384,12 @@ export function SeismicCanvas({
         const niceT = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
         const tracePerPx = 1 / sx;
         let stepT = niceT[niceT.length - 1];
-        for (const n of niceT) { if (n / tracePerPx >= 60) { stepT = n; break; } }
+        for (const n of niceT) {
+          if (n / tracePerPx >= 60) {
+            stepT = n;
+            break;
+          }
+        }
         for (let tr = 0; tr <= imgW; tr += stepT) {
           const x = imgLeft + (flip ? imgW - tr : tr) * sx;
           if (x < imgLeft - 1 || x > imgRight + 1) continue;
@@ -365,7 +400,8 @@ export function SeismicCanvas({
           let label: string;
           if (hasDist) {
             const d = tr * settings.traceSpacing;
-            label = settings.distanceUnit === "km" ? `${(d / 1000).toFixed(2)}` : `${Math.round(d)}`;
+            label =
+              settings.distanceUnit === "km" ? `${(d / 1000).toFixed(2)}` : `${Math.round(d)}`;
           } else {
             label = `${tr}`;
           }
@@ -381,7 +417,7 @@ export function SeismicCanvas({
         ctx.fillText(unitLabel, imgLeft + 3, Math.max(24, imgTop - 18));
       }
     }
-  }, [processed, original, vp, sx, sy, settings, picks, canvasRef, msPerSample]);
+  }, [processed, original, vp, sx, sy, settings, picks, markers, canvasRef, msPerSample]);
 
   const imgCoords = (clientX: number, clientY: number) => {
     const rect = wrapRef.current!.getBoundingClientRect();
@@ -412,21 +448,24 @@ export function SeismicCanvas({
     const px = clientX - rect.left;
     const py = clientY - rect.top;
     const VERT_R = 10; // px
-    const SEG_R = 6;  // px
+    const SEG_R = 6; // px
     let bestV: { pickIdx: number; vertexIdx: number; d: number } | null = null;
     for (let pi = 0; pi < picks.length; pi++) {
       const pk = picks[pi];
+      if (!pk.visible) continue;
       for (let vi = 0; vi < pk.points.length; vi++) {
         const s = toScreenPx(pk.points[vi].trace, pk.points[vi].time);
         const d = Math.hypot(s.x - px, s.y - py);
         if (d <= VERT_R && (!bestV || d < bestV.d)) bestV = { pickIdx: pi, vertexIdx: vi, d };
       }
     }
-    if (bestV) return { kind: "vertex" as const, pickIdx: bestV.pickIdx, vertexIdx: bestV.vertexIdx };
+    if (bestV)
+      return { kind: "vertex" as const, pickIdx: bestV.pickIdx, vertexIdx: bestV.vertexIdx };
     // Segment hit
     let bestS: { pickIdx: number; insertAt: number; d: number } | null = null;
     for (let pi = 0; pi < picks.length; pi++) {
       const pk = picks[pi];
+      if (!pk.visible) continue;
       for (let i = 0; i < pk.points.length - 1; i++) {
         const a = toScreenPx(pk.points[i].trace, pk.points[i].time);
         const b = toScreenPx(pk.points[i + 1].trace, pk.points[i + 1].time);
@@ -441,7 +480,8 @@ export function SeismicCanvas({
         if (d <= SEG_R && (!bestS || d < bestS.d)) bestS = { pickIdx: pi, insertAt: i + 1, d };
       }
     }
-    if (bestS) return { kind: "segment" as const, pickIdx: bestS.pickIdx, insertAt: bestS.insertAt };
+    if (bestS)
+      return { kind: "segment" as const, pickIdx: bestS.pickIdx, insertAt: bestS.insertAt };
     return null;
   };
 
@@ -514,8 +554,8 @@ export function SeismicCanvas({
       const targetType: "horizon" | "fault" | null = settings.horizonMode
         ? "horizon"
         : settings.faultMode
-        ? "fault"
-        : null;
+          ? "fault"
+          : null;
       if (targetType && !activePick.current) {
         const pk = picks[hit.pickIdx];
         if (pk && pk.type === targetType) {
@@ -552,8 +592,11 @@ export function SeismicCanvas({
       const c = imgCoords(e.clientX, e.clientY);
       if (!activePick.current) {
         activePick.current = {
+          id: crypto.randomUUID(),
+          name: `${settings.horizonMode ? "Horizon" : "Fault"} ${picks.length + 1}`,
           type: settings.horizonMode ? "horizon" : "fault",
           color: settings.pickColor,
+          visible: true,
           points: [],
         };
       }
@@ -624,9 +667,16 @@ export function SeismicCanvas({
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
       if (!activePick.current) return;
-      if (e.key === "Enter") { e.preventDefault(); finishActive(); }
-      else if (e.key === "Escape") { e.preventDefault(); cancelActive(); }
-      else if (e.key === "Backspace") { e.preventDefault(); undoLastPoint(); }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finishActive();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        cancelActive();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        undoLastPoint();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -685,15 +735,25 @@ export function SeismicCanvas({
     }
     if (dragRef.current) {
       const d = dragRef.current;
-      setVp((v) => ({ ...v, originX: d.ox + (e.clientX - d.x), originY: d.oy + (e.clientY - d.y) }));
+      setVp((v) => ({
+        ...v,
+        originX: d.ox + (e.clientX - d.x),
+        originY: d.oy + (e.clientY - d.y),
+      }));
     }
     // Track hovered vertex on committed picks (for cursor + highlight).
     if (!activePick.current) {
       const hit = hitTestPicks(e.clientX, e.clientY);
-      const next = hit && hit.kind === "vertex" ? { pickIdx: hit.pickIdx, vertexIdx: hit.vertexIdx } : null;
+      const next =
+        hit && hit.kind === "vertex" ? { pickIdx: hit.pickIdx, vertexIdx: hit.vertexIdx } : null;
       const prev = hoverVertex.current;
-      const changed = (!!prev !== !!next) || (prev && next && (prev.pickIdx !== next.pickIdx || prev.vertexIdx !== next.vertexIdx));
-      if (changed) { hoverVertex.current = next; force((n) => n + 1); }
+      const changed =
+        !!prev !== !!next ||
+        (prev && next && (prev.pickIdx !== next.pickIdx || prev.vertexIdx !== next.vertexIdx));
+      if (changed) {
+        hoverVertex.current = next;
+        force((n) => n + 1);
+      }
     } else if (hoverVertex.current) {
       hoverVertex.current = null;
       force((n) => n + 1);
@@ -728,24 +788,35 @@ export function SeismicCanvas({
   const crosshair = editRef.current
     ? "grabbing"
     : eraseRef.current?.active
-    ? "crosshair"
-    : hoverVertex.current
-    ? "move"
-    : settings.horizonMode || settings.faultMode
-    ? "crosshair"
-    : dragRef.current
-    ? "grabbing"
-    : "crosshair";
+      ? "crosshair"
+      : hoverVertex.current
+        ? "move"
+        : settings.horizonMode || settings.faultMode
+          ? "crosshair"
+          : dragRef.current
+            ? "grabbing"
+            : "crosshair";
 
   return (
     <div
       ref={wrapRef}
-      style={{ position: "relative", flex: 1, overflow: "hidden", border: "1px solid var(--sw-border-soft)", cursor: crosshair }}
+      style={{
+        position: "relative",
+        flex: 1,
+        overflow: "hidden",
+        border: "1px solid var(--sw-border-soft)",
+        cursor: crosshair,
+      }}
       onWheel={handleWheel}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={() => { handleMouseUp(); onReadout(null); hoverImg.current = null; force((n) => n + 1); }}
+      onMouseLeave={() => {
+        handleMouseUp();
+        onReadout(null);
+        hoverImg.current = null;
+        force((n) => n + 1);
+      }}
       onContextMenu={handleContextMenu}
       onDoubleClick={handleDoubleClick}
     >
@@ -769,7 +840,9 @@ export function SeismicCanvas({
         >
           <div style={{ color: settings.pickColor, fontWeight: 600 }}>
             {settings.horizonMode ? "● HORIZON" : "● FAULT"}
-            {activePick.current ? `  ·  ${activePick.current.points.length} pt${activePick.current.points.length === 1 ? "" : "s"}` : ""}
+            {activePick.current
+              ? `  ·  ${activePick.current.points.length} pt${activePick.current.points.length === 1 ? "" : "s"}`
+              : ""}
           </div>
           <div style={{ color: "var(--sw-text-dim)", fontSize: 10 }}>
             click add · dbl-click / Enter finish · Backspace undo · Esc cancel
@@ -797,7 +870,9 @@ export function SeismicCanvas({
         >
           <div style={{ fontSize: 32 }}>⛰</div>
           <div>Drop a SEG-Y file here, or use the upload button</div>
-          <div className="sw-mono" style={{ fontSize: 11 }}>SEGY · SGY · SG8</div>
+          <div className="sw-mono" style={{ fontSize: 11 }}>
+            SEGY · SGY · SG8
+          </div>
         </div>
       )}
       {loading && (

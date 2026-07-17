@@ -20,11 +20,53 @@ export interface SegyResult {
   msPerSample: number; // effective ms per output sample (after downsampling)
   traces: number;
   samples: number;
+  metadata: SegyMetadata;
 }
 
 export interface ParseOptions {
   maxDim?: number; // max traces or samples; downsample if exceeded
   onProgress?: (pct: number) => void;
+}
+
+export interface SegyMetadata {
+  sampleIntervalUs: number;
+  sampleFormat: number;
+  sampleFormatName: string;
+  textualHeaderPreview: string;
+  traceHeaderSummary: {
+    cdp: number;
+    inline: number;
+    crossline: number;
+    offset: number;
+    sourceX: number;
+    sourceY: number;
+  };
+}
+
+function sampleFormatName(format: number): string {
+  switch (format) {
+    case 1:
+      return "IBM float";
+    case 2:
+      return "32-bit integer";
+    case 3:
+      return "16-bit integer";
+    case 5:
+      return "IEEE float";
+    case 8:
+      return "8-bit integer";
+    default:
+      return "Unknown";
+  }
+}
+
+function decodeTextHeader(view: DataView): string {
+  let out = "";
+  for (let i = 0; i < 3200; i++) {
+    const c = view.getUint8(i);
+    out += c >= 32 && c <= 126 ? String.fromCharCode(c) : " ";
+  }
+  return out.replace(/\s+/g, " ").trim().slice(0, 240);
 }
 
 export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyResult {
@@ -35,12 +77,11 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
   let samples = view.getUint16(BIN + 20, false);
   const format = view.getUint16(BIN + 24, false) || 1;
 
-  const bytesPerSample =
-    format === 3 ? 2 : format === 8 ? 1 : 4;
+  const bytesPerSample = format === 3 ? 2 : format === 8 ? 1 : 4;
 
   // If header sample count is missing, infer from first trace header
   const TRACE_HDR = 240;
-  let dataStart = 3600;
+  const dataStart = 3600;
   if (!samples) {
     samples = view.getUint16(dataStart + 114, false);
   }
@@ -48,7 +89,7 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
 
   const traceBytes = TRACE_HDR + samples * bytesPerSample;
   const total = buffer.byteLength - dataStart;
-  let traces = Math.floor(total / traceBytes);
+  const traces = Math.floor(total / traceBytes);
   if (traces < 1) throw new Error("No traces found in SEG-Y file.");
 
   const maxDim = opts.maxDim ?? 4096;
@@ -73,12 +114,23 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
       const off = base + s * bytesPerSample;
       let v: number;
       switch (format) {
-        case 1: v = ibmToFloat(view, off); break;
-        case 5: v = view.getFloat32(off, false); break;
-        case 2: v = view.getInt32(off, false); break;
-        case 3: v = view.getInt16(off, false); break;
-        case 8: v = view.getInt8(off); break;
-        default: v = view.getFloat32(off, false);
+        case 1:
+          v = ibmToFloat(view, off);
+          break;
+        case 5:
+          v = view.getFloat32(off, false);
+          break;
+        case 2:
+          v = view.getInt32(off, false);
+          break;
+        case 3:
+          v = view.getInt16(off, false);
+          break;
+        case 8:
+          v = view.getInt8(off);
+          break;
+        default:
+          v = view.getFloat32(off, false);
       }
       if (!isFinite(v)) v = 0;
       // grid is row-major: row = sample (time), col = trace
@@ -96,11 +148,27 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
 
   if (opts.onProgress) opts.onProgress(100);
 
+  const traceHeaderSummary = {
+    cdp: view.getInt32(3600 + 20, false),
+    inline: view.getInt32(3600 + 188, false),
+    crossline: view.getInt32(3600 + 192, false),
+    offset: view.getInt32(3600 + 36, false),
+    sourceX: view.getInt32(3600 + 72, false),
+    sourceY: view.getInt32(3600 + 76, false),
+  };
+
   return {
     grid: { data, width: outTraces, height: outSamples },
     sampleIntervalUs,
     msPerSample: (sampleIntervalUs / 1000) * sampleStep,
     traces: outTraces,
     samples: outSamples,
+    metadata: {
+      sampleIntervalUs,
+      sampleFormat: format,
+      sampleFormatName: sampleFormatName(format),
+      textualHeaderPreview: decodeTextHeader(view),
+      traceHeaderSummary,
+    },
   };
 }
