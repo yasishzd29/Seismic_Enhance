@@ -26,36 +26,58 @@ function rampSampler(stops: { t: number; c: RGB }[]) {
   };
 }
 
+export const SEISMIC_COLORMAP = rampSampler([
+  { t: 0, c: [33, 102, 172] },
+  { t: 0.5, c: [247, 247, 247] },
+  { t: 1, c: [178, 24, 43] },
+]);
+export const VIRIDIS_COLORMAP = rampSampler([
+  { t: 0, c: [68, 1, 84] },
+  { t: 0.25, c: [59, 82, 139] },
+  { t: 0.5, c: [33, 145, 140] },
+  { t: 0.75, c: [94, 201, 98] },
+  { t: 1, c: [253, 231, 37] },
+]);
+export const PLASMA_COLORMAP = rampSampler([
+  { t: 0, c: [13, 8, 135] },
+  { t: 0.25, c: [126, 3, 168] },
+  { t: 0.5, c: [204, 71, 120] },
+  { t: 0.75, c: [248, 149, 64] },
+  { t: 1, c: [240, 249, 33] },
+]);
+export const RDYLBU_COLORMAP = rampSampler([
+  { t: 0, c: [49, 54, 149] },
+  { t: 0.5, c: [255, 255, 191] },
+  { t: 1, c: [165, 0, 38] },
+]);
+export const GREYS_COLORMAP = rampSampler([
+  { t: 0, c: [0, 0, 0] },
+  { t: 1, c: [255, 255, 255] },
+]);
+
 export const COLORMAPS: Record<string, (t: number) => RGB> = {
-  Seismic: rampSampler([
-    { t: 0, c: [33, 102, 172] },
-    { t: 0.5, c: [247, 247, 247] },
-    { t: 1, c: [178, 24, 43] },
-  ]),
-  Viridis: rampSampler([
-    { t: 0, c: [68, 1, 84] },
-    { t: 0.25, c: [59, 82, 139] },
-    { t: 0.5, c: [33, 145, 140] },
-    { t: 0.75, c: [94, 201, 98] },
-    { t: 1, c: [253, 231, 37] },
-  ]),
-  Plasma: rampSampler([
-    { t: 0, c: [13, 8, 135] },
-    { t: 0.25, c: [126, 3, 168] },
-    { t: 0.5, c: [204, 71, 120] },
-    { t: 0.75, c: [248, 149, 64] },
-    { t: 1, c: [240, 249, 33] },
-  ]),
-  RdYlBu: rampSampler([
-    { t: 0, c: [49, 54, 149] },
-    { t: 0.5, c: [255, 255, 191] },
-    { t: 1, c: [165, 0, 38] },
-  ]),
-  Greys: rampSampler([
-    { t: 0, c: [0, 0, 0] },
-    { t: 1, c: [255, 255, 255] },
-  ]),
+  Seismic: SEISMIC_COLORMAP,
+  Viridis: VIRIDIS_COLORMAP,
+  Plasma: PLASMA_COLORMAP,
+  RdYlBu: RDYLBU_COLORMAP,
+  Greys: GREYS_COLORMAP,
 };
+
+export function sampleColormap(name: string, t: number): RGB {
+  switch (name) {
+    case "Seismic":
+      return SEISMIC_COLORMAP(t);
+    case "Viridis":
+      return VIRIDIS_COLORMAP(t);
+    case "Plasma":
+      return PLASMA_COLORMAP(t);
+    case "RdYlBu":
+      return RDYLBU_COLORMAP(t);
+    case "Greys":
+    default:
+      return GREYS_COLORMAP(t);
+  }
+}
 
 // Green -> Yellow -> Red (for SNR maps, high t = good = green)
 export const snrColor = rampSampler([
