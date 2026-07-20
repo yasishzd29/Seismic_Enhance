@@ -50,19 +50,19 @@ function makeId(prefix: string) {
 
 function normalizePicks(picks: Pick[]): Pick[] {
   return picks.map((pick, index) => ({
+    ...pick,
     id: pick.id || makeId("pick"),
     name: pick.name || `${pick.type === "horizon" ? "Horizon" : "Fault"} ${index + 1}`,
     visible: pick.visible ?? true,
-    ...pick,
   }));
 }
 
 function normalizeMarkers(markers: Marker[]): Marker[] {
   return markers.map((marker, index) => ({
+    ...marker,
     id: marker.id || makeId("marker"),
     label: marker.label || `M${index + 1}`,
     color: marker.color || "#56d364",
-    ...marker,
   }));
 }
 

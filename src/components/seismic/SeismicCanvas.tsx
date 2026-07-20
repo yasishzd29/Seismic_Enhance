@@ -563,7 +563,14 @@ export function SeismicCanvas({
           const isLast = hit.vertexIdx === pk.points.length - 1;
           if (isFirst || isLast) {
             const pts = isLast ? pk.points.slice() : pk.points.slice().reverse();
-            activePick.current = { type: pk.type, color: pk.color, points: pts };
+            activePick.current = {
+              id: pk.id,
+              name: pk.name,
+              visible: pk.visible,
+              type: pk.type,
+              color: pk.color,
+              points: pts,
+            };
             setPicks((prev) => prev.filter((_, i) => i !== hit.pickIdx));
             return;
           }
