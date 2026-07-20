@@ -529,9 +529,12 @@
       <a href="#interface">Interface Overview</a>
       <a href="#loading">Loading a SEG-Y File</a>
       <a href="#display-ctrl">Display &amp; Scale Controls</a>
-      <a href="#noise-diag">Noise Diagnostics</a>
+      <a href="#workflow">Workflow: Undo, Redo &amp; Markers</a>
+      <a href="#noise-diag">Diagnostics Panel</a>
       <a href="#enhancement">Enhancement Workflow</a>
       <a href="#picks">Horizon &amp; Fault Picks</a>
+      <a href="#pick-manager">Pick Manager</a>
+      <a href="#recipe">Recipe &amp; Reproducibility</a>
       <a href="#export">Export Options</a>
 
       <div class="sb-cat">Tutorials</div>
@@ -554,8 +557,8 @@
       <!-- HERO -->
       <div class="hero">
         <div class="hero-ey">SeismicEnhance &middot; User Documentation</div>
-        <h1>2D Seismic Profile<br>Enhancement &amp; Interpretation</h1>
-        <p class="hero-lead">A complete reference for SeismicEnhance — a browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles. Noise diagnostics, structure-oriented filtering, seismic attributes, and horizon and fault picking, all client-side with no installation required.</p>
+        <h1>Parse &middot; Process &middot; Interpret &middot; Reproduce</h1>
+        <p class="hero-lead">A complete reference for SeismicEnhance — a browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles. Noise diagnostics, structure-oriented filtering, seismic attributes, horizon and fault picking, and full workflow reproducibility via exportable recipes and interpretation packages, all client-side with no installation required.</p>
         <div class="hero-tags">
           <span class="hero-tag">Browser-based</span>
           <span class="hero-tag">No install required</span>
@@ -563,6 +566,7 @@
           <span class="hero-tag">SEG-Y / SGY / SG8</span>
           <span class="hero-tag">Structure-oriented filtering</span>
           <span class="hero-tag">Seismic attributes</span>
+          <span class="hero-tag">Reproducible workflow</span>
         </div>
       </div>
 
@@ -614,7 +618,17 @@
           <div class="feat-card">
             <div class="feat-ico">&#128204;</div>
             <div class="feat-ttl">Horizon &amp; Fault Picking</div>
-            <div class="feat-dsc">Interactive picking of horizons and faults with color-coded overlays, keyboard shortcuts, and one-click CSV export. Picks can be imported directly into depth conversion workflows in SeisDepth.</div>
+            <div class="feat-dsc">Interactive picking of horizons and faults with color-coded overlays, a live pick manager, keyboard shortcuts, and one-click CSV export. Picks integrate directly into SeisDepth for depth conversion.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#8617;&#65039;</div>
+            <div class="feat-ttl">Undo / Redo &amp; Markers</div>
+            <div class="feat-dsc">Full undo and redo history for all processing steps. Named cursor-position markers let you annotate key locations on the section and retrieve their exact trace and TWT coordinates.</div>
+          </div>
+          <div class="feat-card">
+            <div class="feat-ico">&#128260;</div>
+            <div class="feat-ttl">Recipe &amp; Reproducibility</div>
+            <div class="feat-dsc">Export all active display and enhancement settings as a JSON recipe file. Import the same recipe on any data to reproduce the exact workflow. Bundle picks, recipe, and exports into a single interpretation package for archiving or sharing.</div>
           </div>
         </div>
       </div>
@@ -838,31 +852,37 @@
       <!-- INTERFACE OVERVIEW -->
       <div class="sec" id="interface">
         <h2 class="sec-h">Interface Overview</h2>
-        <p>The SeismicEnhance interface is organized into five functional areas. All panels update interactively as settings are changed; no Apply button is required.</p>
+        <p>The SeismicEnhance interface is organized into eight functional areas. All panels update interactively as settings are changed; no Apply button is required.</p>
 
         <div class="iface-dg">
           <div class="iface-hdr">SeismicEnhance &middot; Panel Layout</div>
           <div class="iface-body">
             <div class="iface-panel" style="margin-bottom:9px;">
               <div class="iface-pt">&#9312; Toolbar</div>
-              Upload SEG-Y &nbsp;&middot;&nbsp; Export View &nbsp;&middot;&nbsp; Export Enhanced &nbsp;&middot;&nbsp; Export Noise Map &nbsp;&middot;&nbsp; Compare (C) &nbsp;&middot;&nbsp; Help (?)
+              Upload SEG-Y &nbsp;&middot;&nbsp; Load demo &nbsp;&middot;&nbsp; Quick tour &nbsp;&middot;&nbsp; Export View &nbsp;&middot;&nbsp; Export Enhanced &nbsp;&middot;&nbsp; Export Grid CSV &nbsp;&middot;&nbsp; Export Noise Map &nbsp;&middot;&nbsp; Compare &nbsp;&middot;&nbsp; Shortcuts &nbsp;&middot;&nbsp; Docs &nbsp;&middot;&nbsp; Help (?)
             </div>
             <div class="iface-g2">
               <div class="iface-panel">
                 <div class="iface-pt">&#9313; Control Panel (left column)</div>
-                Display / Scale: vertical scale, horizontal scale, reset, flip<br>
+                Quick start: guided tour tip and keyboard shortcut hints<br>
+                Workflow: Undo, Redo, Add marker at cursor readout<br>
+                Display / Scale: vertical scale, horizontal scale, reset, flip, depth readout<br>
                 Axes: TWT axis, distance axis, CDP spacing, distance unit<br>
                 Display Mode: Greyscale / Variable Density / Wiggle + Fill<br>
                 Seismic Attributes: None through Similarity<br>
                 Gain / Amplitude: AGC, window, clip, brightness, contrast<br>
                 Noise Visibility: highlight mode, frequency decomposition, envelope<br>
                 Enhancement: median filter, SOF, reflector sharpening<br>
-                Interpretation: horizon picks, fault picks, color, CSV export
+                Interpretation: horizon picks, fault picks, color, CSV export<br>
+                Pick manager: live list of all current picks<br>
+                Markers: named position markers<br>
+                Recipe &amp; reproducibility: export / import recipe, export package
               </div>
               <div class="iface-panel">
                 <div class="iface-pt">&#9314; Main Seismic Canvas</div>
                 Interactive 2D seismic section<br>
-                Scroll = horizontal zoom<br>
+                Scroll = uniform zoom<br>
+                Shift + scroll = horizontal zoom<br>
                 Ctrl + scroll = vertical zoom (centred on cursor)<br>
                 Click and drag = pan<br>
                 Left-click = add pick point (in picking mode)<br>
@@ -871,15 +891,16 @@
             </div>
             <div class="iface-g2">
               <div class="iface-panel">
-                <div class="iface-pt">&#9315; Noise Diagnostics Panel</div>
-                Statistical noise metrics for the loaded section<br>
+                <div class="iface-pt">&#9315; Diagnostics Panel</div>
+                Statistical noise metrics and section metadata<br>
                 Updated on demand via Recompute button<br>
-                Shows trace amplitude statistics and noise floor estimates
+                Shows trace amplitude statistics, noise floor estimates, and file metadata
               </div>
               <div class="iface-panel">
                 <div class="iface-pt">&#9316; Coordinates Readout</div>
                 Trace number &nbsp;&middot;&nbsp; TWT (ms) &nbsp;&middot;&nbsp; Amplitude<br>
-                Updated live as the cursor moves over the canvas
+                Updated live as the cursor moves over the canvas<br>
+                Zoom modifier hints displayed inline
               </div>
             </div>
           </div>
@@ -891,11 +912,16 @@
             <thead><tr><th>Button</th><th>Keyboard</th><th>Action</th></tr></thead>
             <tbody>
               <tr><td><strong>Upload SEG-Y</strong></td><td>-</td><td>Opens a file picker dialog. Accepts .segy, .sgy, and .sg8 files. Alternatively, drag and drop the file onto the canvas drop zone.</td></tr>
+              <tr><td><strong>Load demo</strong></td><td>-</td><td>Loads a built-in demo SEG-Y section so you can explore all features without needing your own data file. Useful for first-time users and for testing settings before working with real data.</td></tr>
+              <tr><td><strong>Quick tour</strong></td><td>-</td><td>Launches a brief guided tour that walks through the main workflow steps: loading data, running enhancement filters, picking horizons and faults, and exporting results.</td></tr>
               <tr><td><strong>Export View</strong></td><td>-</td><td>Saves the currently visible seismic section exactly as displayed (with current display mode, attribute overlay, and gain settings) as a PNG image.</td></tr>
-              <tr><td><strong>Export Enhanced</strong></td><td>-</td><td>Saves the full section with all active enhancement filters applied as a PNG image, regardless of the current viewport zoom.</td></tr>
-              <tr><td><strong>Export Noise Map</strong></td><td>-</td><td>Saves the noise visualization (noise highlight mode or frequency decomposition) as a PNG image for noise analysis reporting.</td></tr>
+              <tr><td><strong>Export Enhanced</strong></td><td>-</td><td>Saves the full section width with all active enhancement filters and attribute overlays applied as a PNG image, regardless of the current viewport zoom.</td></tr>
+              <tr><td><strong>Export Grid CSV</strong></td><td>-</td><td>Exports the processed seismic amplitude grid as a comma-separated file (trace, TWT, amplitude), making the enhanced data available for further analysis in external tools.</td></tr>
+              <tr><td><strong>Export Noise Map</strong></td><td>-</td><td>Saves the active noise visualization (noise highlight overlay or frequency decomposition RGB) as a PNG image for noise analysis reporting.</td></tr>
               <tr><td><strong>Compare</strong></td><td><code>C</code></td><td>Toggles a side-by-side split view comparing the original (unprocessed) section with the current enhanced / attributed display.</td></tr>
-              <tr><td><strong>?</strong></td><td>-</td><td>Opens inline help and links to this documentation page.</td></tr>
+              <tr><td><strong>Shortcuts</strong></td><td>-</td><td>Opens an inline keyboard shortcut reference panel listing all available key bindings.</td></tr>
+              <tr><td><strong>Docs</strong></td><td>-</td><td>Opens this documentation page.</td></tr>
+              <tr><td><strong>?</strong></td><td>-</td><td>Opens quick inline help with a summary of the workflow and the most common keyboard shortcuts.</td></tr>
             </tbody>
           </table>
         </div>
@@ -909,7 +935,7 @@
         <div class="steps">
           <div class="step"><div class="step-n">1</div><div class="step-b">
             <h4>Load the file</h4>
-            <p>Either click <strong>Upload SEG-Y</strong> in the toolbar and select your file, or drag the .segy, .sgy, or .sg8 file directly onto the drop zone in the centre of the canvas. The tool reads the file header, detects sample interval and data format, and renders the section automatically.</p>
+            <p>Either click <strong>Upload SEG-Y</strong> in the toolbar and select your file, or drag the .segy, .sgy, or .sg8 file directly onto the drop zone in the centre of the canvas. If you do not have a SEG-Y file to hand, click <strong>Load demo</strong> to load the built-in sample section and explore all features immediately. The tool reads the file header, detects sample interval and data format, and renders the section automatically.</p>
           </div></div>
           <div class="step"><div class="step-n">2</div><div class="step-b">
             <h4>Inspect the initial display</h4>
@@ -920,8 +946,8 @@
             <p>If you know the CDP or trace spacing in metres, enter it in the <strong>Trace/CDP Spacing (m)</strong> field and select the distance unit (m or km). The distance axis on the section will then show true horizontal distances and the total line length will be computed automatically.</p>
           </div></div>
           <div class="step"><div class="step-n">4</div><div class="step-b">
-            <h4>Run initial Noise Diagnostics</h4>
-            <p>Click <strong>Recompute</strong> in the Noise Diagnostics panel before applying any enhancement. This establishes a baseline noise characterization of the raw data that you can compare against the post-enhancement diagnostics later.</p>
+            <h4>Run initial Diagnostics</h4>
+            <p>Click <strong>Recompute</strong> in the Diagnostics panel before applying any enhancement. This establishes a baseline noise characterization and records section metadata (trace count, sample rate, TWT range) for reference throughout the workflow.</p>
           </div></div>
         </div>
 
@@ -973,6 +999,11 @@
                 <td>On</td>
                 <td>Toggles the horizontal distance axis (m or km) at the top or bottom of the canvas. Requires CDP / trace spacing to be set for meaningful values.</td>
               </tr>
+              <tr>
+                <td><strong>Show Depth Readout</strong></td>
+                <td>Off</td>
+                <td>When enabled, the coordinates readout at the bottom of the canvas shows an estimated depth (m) alongside the TWT value, derived from a simple constant-velocity approximation. Useful for a rapid depth sanity check during picking without switching to SeisDepth.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -981,15 +1012,18 @@
           <div class="c-ico">&#128161;</div>
           <div class="c-body">
             <div class="c-ttl">Navigation shortcuts</div>
-            <p>Scroll wheel zooms horizontally. Ctrl + scroll wheel zooms vertically, centred on the cursor position. Click and drag pans the section in any direction. These interactions work regardless of which control panel section is active.</p>
+            <p>Scroll wheel applies a uniform zoom (both axes together). <strong>Shift + scroll</strong> zooms horizontally only (trace axis). <strong>Ctrl + scroll</strong> zooms vertically only, centred on the cursor position. Click and drag pans the section in any direction. These interactions work regardless of which control panel section is active.</p>
           </div>
         </div>
       </div>
 
-      <!-- NOISE DIAGNOSTICS -->
+      <!-- DIAGNOSTICS PANEL -->
       <div class="sec" id="noise-diag">
-        <h2 class="sec-h">Noise Diagnostics</h2>
-        <p>The Noise Diagnostics panel provides quantitative and visual tools for characterizing the noise content of the loaded section. It should be consulted before and after applying enhancement filters to assess their effectiveness.</p>
+        <h2 class="sec-h">Diagnostics Panel</h2>
+        <p>The Diagnostics panel provides quantitative and visual tools for characterizing both the noise content and the basic metadata of the loaded section. It should be consulted before and after applying enhancement filters to assess their effectiveness. Click <strong>Recompute</strong> to refresh the diagnostics at any point in the workflow.</p>
+
+        <h3 class="sub-h">Section Metadata</h3>
+        <p>After loading a SEG-Y file, the Diagnostics panel reports key metadata derived from the file and binary headers: number of traces, sample interval (ms), total TWT range (ms), and the detected data format. This information is useful for validating that the file was read correctly before proceeding with enhancement.</p>
 
         <h3 class="sub-h">Noise Highlight Mode</h3>
         <p>When enabled, this mode computes the difference between each trace and a locally-smoothed version of it. The residual represents energy that is incoherent with adjacent samples — a proxy for random noise. This difference is overlaid on the section with adjustable opacity, making regions of high random noise content immediately visible as a coloured overlay.</p>
@@ -1131,34 +1165,149 @@
         </div>
       </div>
 
+      <!-- WORKFLOW: UNDO, REDO & MARKERS -->
+      <div class="sec" id="workflow">
+        <h2 class="sec-h">Workflow: Undo, Redo &amp; Markers</h2>
+        <p>The Workflow panel provides editing history controls and a lightweight annotation tool, keeping the full interpretation process reversible and annotated at every step.</p>
+
+        <h3 class="sub-h">Undo and Redo</h3>
+        <p>The <strong>Undo</strong> and <strong>Redo</strong> buttons step backwards and forwards through the history of changes made in the current session. This applies to both interpretation actions (adding or removing picks) and processing changes (toggling filters, adjusting gain settings). If you apply a filter combination that degrades the section, click Undo to step back to the previous state without having to reset all controls manually.</p>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Session scope</div>
+            <p>Undo and Redo history is maintained for the current browser session only. Reloading the page or loading a new SEG-Y file resets the history. Export your picks and recipe before closing the browser to preserve a recoverable record of all decisions made.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-h">Markers</h3>
+        <p>Markers are named position annotations tied to a specific trace and TWT coordinate on the seismic section. Click <strong>Add marker at cursor readout</strong> while the cursor is positioned over a point of interest on the canvas — a marker is created at the trace and TWT shown in the coordinates readout at that moment.</p>
+        <p>Markers are displayed in the <strong>Markers</strong> panel below the Pick Manager. Each entry shows the marker's trace number, TWT value, and any name assigned to it. Unlike picks, markers do not form segments and are not exported in the picks CSV. They serve as reference annotations — for example, flagging the position of a known well intersection, a bright-spot anomaly, or the onset of a chaotic seismic facies — to keep track of interpreted features during a long picking session.</p>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Using markers as TWT reference points</div>
+            <p>Place a marker at the water-bottom TWT before starting horizon picking. This gives you a quick reference for identifying multiples (which appear at 2&times; the water-bottom TWT) and for checking that your deep horizon picks are geologically plausible relative to the known seafloor depth.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PICK MANAGER -->
+      <div class="sec" id="pick-manager">
+        <h2 class="sec-h">Pick Manager</h2>
+        <p>The Pick Manager panel provides a live summary of all horizon and fault picks currently stored in the session. It updates automatically as picks are added or removed and gives you an at-a-glance record of your interpretation without needing to export the CSV first.</p>
+        <p>Each entry in the Pick Manager shows the pick type (horizon or fault), its colour, and the number of points it contains. If picks have been assigned names via the pick colour workflow, those labels are shown here. This makes it straightforward to confirm that all intended features have been picked before exporting, and to identify any stray or accidental single-point picks that should be removed.</p>
+        <p>To remove all picks and start fresh, use the <strong>Clear All Picks</strong> button in the Interpretation Overlays section of the control panel. Individual pick segments cannot be deleted independently in the current version — see the <a href="#limits">Limitations &amp; Roadmap</a> for planned selective pick deletion.</p>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Checking pick counts before export</div>
+            <p>Before clicking <strong>Export Picks as CSV</strong>, verify in the Pick Manager that the total point count for each horizon is consistent with the number of traces you intended to cover. A horizon with far fewer points than expected may indicate that picking was interrupted by an accidental right-click, ending the segment early.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECIPE & REPRODUCIBILITY -->
+      <div class="sec" id="recipe">
+        <h2 class="sec-h">Recipe &amp; Reproducibility</h2>
+        <p>The Recipe &amp; Reproducibility panel is one of the most important additions to SeismicEnhance. It addresses a fundamental requirement in research and professional workflows: the ability to document exactly what processing and display settings were applied to a section, and to reproduce that exact result on the same data at a later date or share it with a colleague.</p>
+
+        <h3 class="sub-h">What is a Recipe?</h3>
+        <p>A recipe is a JSON snapshot of every active setting in SeismicEnhance at a given moment: display mode, attribute selection, gain parameters (AGC window, clip %, brightness, contrast), all enabled enhancement filters and their parameter values, and any noise visibility settings. The recipe does <em>not</em> contain the seismic data itself — it records only the processing instructions applied to it.</p>
+        <p>The Recipe panel shows the current state as a compact live summary. For example, a section displayed in Variable Density mode with AGC at 50 samples and the median filter at 3 px active would appear as something like <code>VD · AGC(50) · Clip(1%) · Median(3px)</code>, giving you an instant read of the active processing chain.</p>
+
+        <h3 class="sub-h">Export Recipe</h3>
+        <p>Click <strong>Export recipe</strong> to download the current settings as a JSON file. This file can be stored alongside the SEG-Y data for archival purposes, attached to a technical report, or shared with a co-worker who needs to reproduce the same display for the same survey line.</p>
+
+<pre><span class="ct">/* Example recipe JSON structure */</span>
+{
+  <span class="ck">"displayMode"</span>: <span class="cs">"variableDensity"</span>,
+  <span class="ck">"attribute"</span>: <span class="cs">"none"</span>,
+  <span class="ck">"agc"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"window"</span>: <span class="cv">50</span> },
+  <span class="ck">"clip"</span>: <span class="cv">1</span>,
+  <span class="ck">"brightness"</span>: <span class="cv">0</span>,
+  <span class="ck">"contrast"</span>: <span class="cv">1</span>,
+  <span class="ck">"medianFilter"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"kernel"</span>: <span class="cv">3</span> },
+  <span class="ck">"sof"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"strength"</span>: <span class="cv">4</span> },
+  <span class="ck">"sharpening"</span>: { <span class="ck">"enabled"</span>: <span class="cv">false</span> }
+}</pre>
+
+        <h3 class="sub-h">Import Recipe</h3>
+        <p>Click <strong>Import recipe</strong> to load a previously exported JSON recipe file. All controls in the panel update immediately to the saved values, and the seismic canvas re-renders with the imported settings applied. This allows you to switch instantly between different processing scenarios (for example, a conservative minimal-filtering recipe and an aggressive noise-suppression recipe) without manually resetting each control.</p>
+
+        <div class="callout note">
+          <div class="c-ico">&#8505;&#65039;</div>
+          <div class="c-body">
+            <div class="c-ttl">Data-independent recipes</div>
+            <p>A recipe file contains no seismic data, only processing parameters. The same recipe can be applied to any compatible SEG-Y section, making it useful as a standard processing template for a survey campaign — for instance, applying a consistent set of display and enhancement settings to all lines in a regional 2D grid for uniform presentation in a final report.</p>
+          </div>
+        </div>
+
+        <h3 class="sub-h">Export Interpretation Package</h3>
+        <p>The <strong>Export interpretation package</strong> button bundles everything produced during a session into a single downloadable archive. The package typically includes the exported enhanced image, the picks CSV, the recipe JSON, the noise map (if generated), and the grid CSV (if exported). This gives a complete, self-contained record of the interpretation that can be archived with the project data or passed to a collaborator without any risk of mismatched settings or missing files.</p>
+
+        <div class="callout tip">
+          <div class="c-ico">&#128161;</div>
+          <div class="c-body">
+            <div class="c-ttl">Recommended archival workflow</div>
+            <p>At the end of every interpretation session, export the interpretation package before closing the browser. Store it alongside the original SEG-Y file in your project data directory. The package, the SEG-Y file, and a SeisDepth JSON model together form a complete, reproducible record of the seismic data from loading through to depth-converted structural picks.</p>
+          </div>
+        </div>
+      </div>
+
       <!-- EXPORT OPTIONS -->
       <div class="sec" id="export">
         <h2 class="sec-h">Export Options</h2>
-        <p>SeismicEnhance provides four PNG export options and one CSV export for picks. All exports reflect the current state of the display and enhancement settings at the time of export.</p>
+        <p>SeismicEnhance provides multiple export formats covering images, data grids, picks, processing recipes, and complete interpretation packages. All image exports reflect the current display and enhancement settings at the time of export.</p>
 
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Export</th><th>Content</th><th>Use case</th></tr></thead>
+            <thead><tr><th>Export</th><th>Format</th><th>Content</th><th>Use case</th></tr></thead>
             <tbody>
               <tr>
                 <td><strong>Export View</strong></td>
+                <td>PNG</td>
                 <td>Current viewport as displayed, including all overlays and pick lines at the current zoom level</td>
                 <td>Quick capture of a zoomed-in area of interest for a presentation or report figure</td>
               </tr>
               <tr>
                 <td><strong>Export Enhanced</strong></td>
+                <td>PNG</td>
                 <td>Full section width with all active enhancement filters and attribute overlays applied</td>
                 <td>Final interpretable section for publication, well prognosis report, or archiving the processed result</td>
               </tr>
               <tr>
+                <td><strong>Export Grid CSV</strong></td>
+                <td>CSV</td>
+                <td>The processed seismic amplitude grid as (trace, TWT, amplitude) triplets for every sample in the enhanced section</td>
+                <td>External numerical analysis; importing the enhanced grid into Python, MATLAB, or GIS; feeding processed amplitudes into attribute workflows outside the browser</td>
+              </tr>
+              <tr>
                 <td><strong>Export Noise Map</strong></td>
+                <td>PNG</td>
                 <td>The active noise visualization (noise highlight overlay or frequency decomposition RGB) at full section width</td>
                 <td>Documenting noise characterization results; quality control reporting; comparing pre- and post-enhancement noise levels</td>
               </tr>
               <tr>
                 <td><strong>Export Picks as CSV</strong></td>
+                <td>CSV</td>
                 <td>All horizon and fault picks as a CSV file with columns: Type, Trace, TWT (ms)</td>
                 <td>Import into SeisDepth for depth conversion; import into GIS software for mapping; archival of interpretation results</td>
+              </tr>
+              <tr>
+                <td><strong>Export recipe</strong></td>
+                <td>JSON</td>
+                <td>All active processing and display settings as a structured JSON file</td>
+                <td>Archiving the exact enhancement workflow; sharing settings with colleagues; applying the same recipe to other survey lines</td>
+              </tr>
+              <tr>
+                <td><strong>Export interpretation package</strong></td>
+                <td>Archive</td>
+                <td>All session outputs bundled: enhanced image, picks CSV, recipe JSON, noise map, and grid CSV</td>
+                <td>Complete session archival; project handover; ensuring no output files are lost or mismatched when passing work to collaborators</td>
               </tr>
             </tbody>
           </table>
@@ -1201,8 +1350,8 @@
             <p>Enable <strong>Along-dip smoothing (SOF)</strong> with a <strong>Smoothing strength</strong> of 5. In the Compare view, check that reflectors in the deep section appear more laterally continuous. If any fault terminations or unconformities are visible, confirm they remain as sharp discontinuities and are not being smoothed away.</p>
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
-            <h4>Check noise metrics and export</h4>
-            <p>Recompute the Noise Diagnostics and compare to the baseline. Click <strong>Export Enhanced</strong> to save the final section as a PNG. The enhanced image is now ready for horizon picking in Tutorial 3 or for depth conversion using SeisDepth.</p>
+            <h4>Check diagnostics and export</h4>
+            <p>Click <strong>Recompute</strong> in the Diagnostics panel and compare the noise metrics to the baseline recorded in step 1. Click <strong>Export Enhanced</strong> to save the final section as a PNG. Click <strong>Export recipe</strong> to archive the processing settings so the same enhancement can be reproduced on adjacent lines. The enhanced image is now ready for horizon picking in Tutorial 3 or for depth conversion using SeisDepth.</p>
           </div></div>
         </div>
 
@@ -1242,7 +1391,7 @@
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
             <h4>Compare before and after and export the Noise Map</h4>
-            <p>Press <code>C</code> to compare the raw and enhanced sections side by side. Disable the frequency decomposition and re-enable it on the enhanced section to confirm that the noise-associated frequency channel (red or blue) is reduced. Click <strong>Export Noise Map</strong> to save the RGB frequency decomposition for inclusion in the data quality report.</p>
+            <p>Press <code>C</code> to compare the raw and enhanced sections side by side. Disable the frequency decomposition and re-enable it on the enhanced section to confirm that the noise-associated frequency channel (red or blue) is reduced. Click <strong>Export Noise Map</strong> to save the RGB frequency decomposition for inclusion in the data quality report. Then click <strong>Export recipe</strong> to archive the enhancement settings for consistent application to other lines in the same survey.</p>
           </div></div>
         </div>
 
@@ -1294,8 +1443,8 @@
             <p>Change the pick colour to red and press <code>F</code> for fault picking mode. Click at the up-thrown crest of the western fault at the shallow termination of the fault plane and continue clicking downward along the fault zone. Fault planes on seismic are typically 1 to 3 trace widths wide — pick through the center of the fault zone. Right-click to end the segment and repeat for the eastern fault.</p>
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
-            <h4>Export picks and verify</h4>
-            <p>Click <strong>Export Picks as CSV</strong>. Open the CSV and check that all five features are present (Type column: horizon or fault) and that the TWT values are within the expected ranges from the table above. Import the horizon TWT values into SeisDepth as layer boundary Top TWT values to perform depth conversion of the structural closure.</p>
+            <h4>Verify picks and export the interpretation package</h4>
+            <p>Review the Pick Manager to confirm that all five features are listed with expected point counts. Click <strong>Export Picks as CSV</strong> and verify that the Type column contains the correct horizon and fault labels and that TWT values are within the expected ranges from the table above. Then click <strong>Export interpretation package</strong> to bundle the picks CSV, recipe, enhanced image, and any other session outputs into a single archive. Import the horizon TWT values into SeisDepth as layer boundary Top TWT values to perform depth conversion of the structural closure.</p>
           </div></div>
         </div>
 
@@ -1313,15 +1462,16 @@
         <h2 class="sec-h">Keyboard Shortcuts</h2>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Key</th><th>Action</th></tr></thead>
+            <thead><tr><th>Key / Interaction</th><th>Action</th></tr></thead>
             <tbody>
               <tr><td><code>H</code></td><td>Toggle Horizon Picks mode on / off</td></tr>
               <tr><td><code>F</code></td><td>Toggle Fault Picks mode on / off</td></tr>
               <tr><td><code>C</code></td><td>Toggle Compare view (original vs. enhanced side by side)</td></tr>
               <tr><td>Left-click (in pick mode)</td><td>Add a pick point at the cursor position</td></tr>
               <tr><td>Right-click (in pick mode)</td><td>End the current pick segment</td></tr>
-              <tr><td>Scroll wheel</td><td>Zoom horizontally (trace axis)</td></tr>
-              <tr><td>Ctrl + Scroll wheel</td><td>Zoom vertically (TWT axis), centred on cursor</td></tr>
+              <tr><td>Scroll wheel</td><td>Uniform zoom (both trace and TWT axes together)</td></tr>
+              <tr><td>Shift + Scroll wheel</td><td>Horizontal zoom only (trace axis)</td></tr>
+              <tr><td>Ctrl + Scroll wheel</td><td>Vertical zoom only (TWT axis), centred on cursor</td></tr>
               <tr><td>Click + Drag</td><td>Pan the section in any direction</td></tr>
             </tbody>
           </table>
@@ -1350,7 +1500,8 @@
               <tr><td>No velocity analysis</td><td>Cannot perform NMO correction or stacking</td><td>Load already-stacked profiles; use SeisDepth for depth conversion of picked horizons</td></tr>
               <tr><td>No SEG-Y header editing</td><td>Cannot fix non-standard trace headers in-browser</td><td>Pre-process the file in a Python / ObsPy workflow to reassign header bytes before loading</td></tr>
               <tr><td>Single line per session</td><td>Cannot compare two SEG-Y files simultaneously</td><td>Open two browser tabs with separate sessions and switch between them</td></tr>
-              <tr><td>Session-only pick storage</td><td>Picks are lost on page reload</td><td>Always export picks as CSV before closing or refreshing the browser</td></tr>
+              <tr><td>No selective pick deletion</td><td>Individual pick segments cannot be deleted; only Clear All Picks is available</td><td>Use Undo to step back to before an unwanted pick was added; or export, edit the CSV, and reimport via the interpretation package</td></tr>
+              <tr><td>Session-only storage</td><td>Picks, markers, and history are lost on page reload</td><td>Use Export interpretation package at the end of each session to capture all outputs before closing the browser</td></tr>
               <tr><td>PNG export only</td><td>No vector or TIFF export</td><td>For publication-quality figures, load the PNG into a vector graphics tool for annotation</td></tr>
             </tbody>
           </table>
@@ -1362,7 +1513,9 @@
             <thead><tr><th>Feature</th><th>Status</th><th>Description</th></tr></thead>
             <tbody>
               <tr><td>Horizon auto-tracking</td><td><span class="badge b-gold">Planned</span></td><td>Semi-automatic reflector tracking from a seed point along the strongest local amplitude</td></tr>
+              <tr><td>Selective pick deletion</td><td><span class="badge b-gold">Planned</span></td><td>Delete individual pick segments or points from the Pick Manager without clearing all picks</td></tr>
               <tr><td>Multiple horizon sets</td><td><span class="badge b-gold">Planned</span></td><td>Named, independently-toggled horizon sets with colour management panel</td></tr>
+              <tr><td>Marker CSV export</td><td><span class="badge b-gold">Planned</span></td><td>Include named markers in the interpretation package export as a separate CSV file</td></tr>
               <tr><td>SEG-Y trace header inspector</td><td><span class="badge b-gold">Planned</span></td><td>View and validate per-trace header byte values to diagnose non-standard SEG-Y files</td></tr>
               <tr><td>Amplitude spectrum display</td><td><span class="badge b-gold">Planned</span></td><td>Real-time power spectrum of selected trace or zone for frequency content analysis</td></tr>
               <tr><td>TIFF / SVG export</td><td><span class="badge b-navy">Roadmap</span></td><td>High-resolution vector-capable export for publication figures</td></tr>
@@ -1451,6 +1604,21 @@
         <div class="gl-item">
           <div class="gl-term">Seismic Horizon</div>
           <div class="gl-def">A continuous reflection visible on a seismic section, interpreted to correspond to a geological boundary (lithological contact, unconformity, or fluid interface) where acoustic impedance changes. Horizons are picked in TWT and converted to depth using a velocity model. In SeismicEnhance, horizon picks are exported as TWT values for use in SeisDepth.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Recipe</div>
+          <div class="gl-def">In SeismicEnhance, a recipe is a JSON file recording all active display and processing settings at a given point in a session: display mode, attribute, gain parameters, enhancement filter settings, and noise visibility options. Recipes can be exported and re-imported to reproduce the exact same processing chain on the same or different data, supporting reproducibility in research and professional workflows.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Interpretation Package</div>
+          <div class="gl-def">A bundled archive exported from SeismicEnhance that contains all session outputs: the enhanced seismic image (PNG), the picks CSV, the recipe JSON, the noise map, and the amplitude grid CSV. The interpretation package is the recommended format for archiving a completed session or sharing results with collaborators, as it ensures all outputs remain associated with the processing settings that produced them.</div>
+        </div>
+
+        <div class="gl-item">
+          <div class="gl-term">Marker</div>
+          <div class="gl-def">A named position annotation in SeismicEnhance tied to a specific trace number and TWT coordinate on the seismic canvas. Markers are created by clicking "Add marker at cursor readout" while the cursor is positioned at a point of interest. They serve as reference annotations during a picking session and are displayed in the Markers panel with their recorded coordinates.</div>
         </div>
 
       </div>
