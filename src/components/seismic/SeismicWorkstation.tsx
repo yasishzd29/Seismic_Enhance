@@ -660,9 +660,10 @@ export function SeismicWorkstation() {
           flexWrap: "wrap",
         }}
       >
-        <span style={{ fontWeight: 600, fontSize: 14, letterSpacing: "0.02em" }}>
+        <h1 style={{ fontWeight: 600, fontSize: 14, letterSpacing: "0.02em", margin: 0 }}>
           <span style={{ color: "var(--sw-accent)" }}>◢</span> SeismicEnhance
-        </span>
+          <span className="sw-sr-only"> — Seismic profile enhancement &amp; interpretation</span>
+        </h1>
         <span style={{ color: "var(--sw-text-dim)", fontWeight: 400, fontSize: 11 }}>
           Parse · Process · Interpret · Reproduce
         </span>
@@ -720,7 +721,7 @@ export function SeismicWorkstation() {
         >
           Docs
         </button>
-        <button className="sw-btn" onClick={() => setHelp(true)}>
+        <button className="sw-btn" aria-label="Open help" title="Help" onClick={() => setHelp(true)}>
           ?
         </button>
       </header>
@@ -855,7 +856,7 @@ export function SeismicWorkstation() {
           lineLength={lineLength}
           recipeSummary={recipeSummary}
         />
-        <div style={{ flex: 1, display: "flex", padding: 8, minWidth: 0 }}>
+        <main style={{ flex: 1, display: "flex", padding: 8, minWidth: 0 }}>
           <SeismicCanvas
             processed={processed}
             original={originalImg}
@@ -871,7 +872,7 @@ export function SeismicWorkstation() {
             resetViewSignal={resetSignal}
             canvasRef={canvasRef}
           />
-        </div>
+        </main>
         <RightPanel
           grid={original}
           stats={stats}
