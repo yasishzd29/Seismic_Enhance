@@ -429,6 +429,7 @@ export function LeftPanel({
         </div>
         <input
           type="color"
+          aria-label="Pick color"
           value={s.pickColor}
           onChange={(e) => set("pickColor", e.target.value)}
           style={{

@@ -1,0 +1,11 @@
+# SeismicEnhance
+
+> Browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles from SEG-Y files. All processing runs client-side.
+
+SeismicEnhance parses SEG-Y (.segy/.sgy/.sg8) data up to 350 MB, exposes noise artifacts through diagnostics (SNR maps, spectra, noise type/level assessment), applies enhancement filters (AGC, median, unsharp masking, structure-oriented filtering), computes seismic attributes (instantaneous amplitude/phase/frequency, sweetness, similarity), and supports horizon and fault picking with CSV export.
+
+## Pages
+
+- [SeismicEnhance workstation](/): Upload a SEG-Y section and run noise diagnostics, enhancement filters, attributes, and horizon/fault picking.
+- [Documentation & tutorial](/documentation.html): Complete guide to the interface, processing pipeline, and interpretation tools.
+- [License](/LICENSE): MIT license text.
