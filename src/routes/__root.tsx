@@ -69,28 +69,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "google-site-verification", content: "ZPc_pnzdPpFrCO7iUtyBlcGVchJvu23ZddAqIEMyWVA" },
-      { title: "Enhance your Seismic profile" },
-      {
-        name: "description",
-        content:
-          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
-      },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Enhance your Seismic profile" },
-      {
-        property: "og:description",
-        content:
-          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
-      },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "SeismicEnhance" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Enhance your Seismic profile" },
-      {
-        name: "twitter:description",
-        content:
-          "Seismic Insight is a web app for loading, enhancing, and interpreting 2D seismic reflection profiles.",
-      },
       {
         property: "og:image",
         content:
