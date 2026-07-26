@@ -306,3 +306,15 @@ input[type="range"].sw-range::-moz-range-thumb {
 .sw-stat-table td { padding: 4px 2px; border-bottom: 1px solid var(--sw-border-soft); }
 .sw-stat-table td:last-child { text-align: right; font-family: var(--sw-font-mono); color: var(--sw-text); }
 .sw-stat-table td:first-child { color: var(--sw-text-dim); }
+
+.sw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
