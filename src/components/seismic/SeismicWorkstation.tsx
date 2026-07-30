@@ -721,6 +721,9 @@ export function SeismicWorkstation() {
         >
           Docs
         </button>
+        <a className="sw-btn" href="/blog/how-to-interpret-seismic-data" style={{ textDecoration: "none" }}>
+          Guide
+        </a>
         <button className="sw-btn" aria-label="Open help" title="Help" onClick={() => setHelp(true)}>
           ?
         </button>
