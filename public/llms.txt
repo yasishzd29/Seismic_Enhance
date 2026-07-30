@@ -7,5 +7,6 @@ SeismicEnhance parses SEG-Y (.segy/.sgy/.sg8) data up to 350 MB, exposes noise a
 ## Pages
 
 - [SeismicEnhance workstation](/): Upload a SEG-Y section and run noise diagnostics, enhancement filters, attributes, and horizon/fault picking.
+- [How to interpret seismic data](/blog/how-to-interpret-seismic-data): Practical guide to reading reflectors, mapping faults, judging noise type vs. level, and choosing AGC / median / structure-oriented filters.
 - [Documentation & tutorial](/documentation.html): Complete guide to the interface, processing pipeline, and interpretation tools.
 - [License](/LICENSE): MIT license text.
