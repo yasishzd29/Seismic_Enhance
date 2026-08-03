@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 const PAGE_URL = "https://seismicenhance.com/blog/how-to-interpret-seismic-data";
 const TITLE = "How to Interpret Seismic Data: A Practical Guide";
 const DESC =
-  "Step-by-step guide to reading 2D seismic sections: identifying reflectors, mapping faults, judging noise, and using AGC, median and structure-oriented filters before interpretation.";
+  "Step-by-step guide to reading 2D seismic sections: spot reflectors, map faults, judge noise, and pick the right enhancement filters.";
 
 export const Route = createFileRoute("/blog/how-to-interpret-seismic-data")({
   head: () => ({
