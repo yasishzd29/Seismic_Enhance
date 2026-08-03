@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 export function Section({
   title,
@@ -14,14 +14,14 @@ export function Section({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div>
-      <div
+      <h2
         className="sw-section-header"
-        style={accent ? { color: "var(--sw-accent)" } : undefined}
+        style={accent ? { margin: 0, color: "var(--sw-accent)" } : { margin: 0 }}
         onClick={() => setOpen((o) => !o)}
       >
         <span>{title}</span>
         <span>{open ? "−" : "+"}</span>
-      </div>
+      </h2>
       {open && <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>}
     </div>
   );
@@ -108,23 +108,40 @@ export function Radio<T extends string>({
 }
 
 export function Select({
+  label,
   value,
   options,
   onChange,
 }: {
+  label?: string;
   value: string;
   options: (string | { value: string; label: string })[];
   onChange: (v: string) => void;
 }) {
   const norm = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+  const id = useId();
   return (
-    <select className="sw-input" value={value} onChange={(e) => onChange(e.target.value)}>
-      {norm.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <div>
+      {label && (
+        <label className="sw-label" htmlFor={id} style={{ display: "block" }}>
+          {label}
+        </label>
+      )}
+      <select
+        id={id}
+        className="sw-input"
+        style={{ width: "100%" }}
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {norm.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
