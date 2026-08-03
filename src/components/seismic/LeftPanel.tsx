@@ -139,10 +139,8 @@ export function LeftPanel({
               placeholder="e.g. 25"
               onChange={(v) => set("traceSpacing", v)}
             />
-            <div className="sw-label">
-              <span>Distance unit</span>
-            </div>
             <Select
+              label="Distance unit"
               value={s.distanceUnit}
               options={["m", "km"]}
               onChange={(v) => set("distanceUnit", v as Settings["distanceUnit"])}
@@ -182,10 +180,8 @@ export function LeftPanel({
         />
         {s.mode === "density" && (
           <>
-            <div className="sw-label">
-              <span>Colormap</span>
-            </div>
             <Select
+              label="Colormap"
               value={s.colormap}
               options={COLORMAP_NAMES}
               onChange={(v) => set("colormap", v)}
@@ -196,10 +192,8 @@ export function LeftPanel({
       </Section>
 
       <Section title="Seismic Attributes" accent>
-        <div className="sw-label">
-          <span>Attribute</span>
-        </div>
         <Select
+          label="Attribute"
           value={s.attribute}
           options={ATTRIBUTE_LABELS.map((a) => ({ value: a.value, label: a.label }))}
           onChange={(v) => {
@@ -209,10 +203,8 @@ export function LeftPanel({
         />
         {s.attribute !== "none" && (
           <>
-            <div className="sw-label">
-              <span>Attribute colormap</span>
-            </div>
             <Select
+              label="Attribute colormap"
               value={s.attributeColormap}
               options={COLORMAP_NAMES}
               onChange={(v) => set("attributeColormap", v)}
