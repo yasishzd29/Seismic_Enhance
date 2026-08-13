@@ -70,7 +70,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "google-site-verification", content: "ZPc_pnzdPpFrCO7iUtyBlcGVchJvu23ZddAqIEMyWVA" },
       { name: "author", content: "Lovable" },
-      { property: "og:type", content: "website" },
       { property: "og:site_name", content: "SeismicEnhance" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
