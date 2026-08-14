@@ -45,7 +45,7 @@ export function ShortcutModal({
       >
         <div className="sw-section-header" style={{ cursor: "default" }}>
           <span>Shortcut Cheat Sheet</span>
-          <button className="sw-btn" style={{ padding: "2px 8px" }} onClick={onClose}>
+          <button className="sw-btn" aria-label="Close shortcut cheat sheet" style={{ padding: "2px 8px" }} onClick={onClose}>
             ✕
           </button>
         </div>

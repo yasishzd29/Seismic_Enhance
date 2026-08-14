@@ -827,7 +827,12 @@ export function SeismicCanvas({
       onContextMenu={handleContextMenu}
       onDoubleClick={handleDoubleClick}
     >
-      <canvas ref={canvasRef} style={{ display: "block" }} />
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label="Seismic section display: interactive 2D SEG-Y profile with trace/distance and two-way travel time axes"
+        style={{ display: "block" }}
+      />
       {(settings.horizonMode || settings.faultMode) && processed && (
         <div
           style={{
