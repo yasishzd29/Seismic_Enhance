@@ -39,7 +39,20 @@ export function Toggle({
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
       <span style={{ fontSize: 12 }}>{label}</span>
-      <div className={`sw-toggle${value ? " on" : ""}`} onClick={() => onChange(!value)} />
+      <div
+        role="switch"
+        tabIndex={0}
+        aria-label={label}
+        aria-checked={value}
+        className={`sw-toggle${value ? " on" : ""}`}
+        onClick={() => onChange(!value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onChange(!value);
+          }
+        }}
+      />
     </div>
   );
 }
@@ -63,16 +76,18 @@ export function Slider({
   onChange: (v: number) => void;
   disabled?: boolean;
 }) {
+  const id = useId();
   return (
     <div style={{ opacity: disabled ? 0.4 : 1 }}>
       <div className="sw-label">
-        <span>{label}</span>
+        <label htmlFor={id}>{label}</label>
         <span className="sw-mono">
           {value}
           {unit}
         </span>
       </div>
       <input
+        id={id}
         type="range"
         className="sw-range"
         min={min}
@@ -96,9 +111,23 @@ export function Radio<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div>
+    <div role="radiogroup">
       {options.map((o) => (
-        <div key={o.value} className="sw-radio-row" onClick={() => onChange(o.value)}>
+        <div
+          key={o.value}
+          role="radio"
+          tabIndex={0}
+          aria-label={o.label}
+          aria-checked={value === o.value}
+          className="sw-radio-row"
+          onClick={() => onChange(o.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onChange(o.value);
+            }
+          }}
+        >
           <span className={`sw-radio-dot${value === o.value ? " on" : ""}`} />
           <span>{o.label}</span>
         </div>
@@ -161,14 +190,16 @@ export function ScaleField({
   onChange: (v: number) => void;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const id = useId();
   return (
     <div>
       <div className="sw-label">
-        <span>{label}</span>
+        <label htmlFor={id}>{label}</label>
         <span className="sw-mono">{value.toFixed(1)}×</span>
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
         <input
+          id={id}
           type="range"
           className="sw-range"
           style={{ flex: 1 }}
@@ -181,6 +212,7 @@ export function ScaleField({
         <input
           type="number"
           className="sw-input"
+          aria-label={`${label} (numeric value)`}
           style={{ width: 60 }}
           min={min}
           max={max}
@@ -208,10 +240,12 @@ export function NumberField({
   step?: number;
   onChange: (v: number) => void;
 }) {
+  const id = useId();
   return (
     <div>
-      <div className="sw-label"><span>{label}</span></div>
+      <div className="sw-label"><label htmlFor={id}>{label}</label></div>
       <input
+        id={id}
         type="number"
         className="sw-input"
         style={{ width: "100%" }}
