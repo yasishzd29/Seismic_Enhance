@@ -21,6 +21,9 @@ try {
   ]) {
     const response = await fetch(url + path);
     assert.equal(response.status, 200, path);
+    if (process.env.SEISMICENHANCE_STAGING === "true") {
+      assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
+    }
     assert.ok((await response.text()).includes(text), path);
     console.log("PASS", path);
   }

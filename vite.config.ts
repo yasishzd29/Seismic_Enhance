@@ -10,7 +10,13 @@ export default defineConfig({
     tsconfigPaths(),
     tailwindcss(),
     tanstackStart({ server: { entry: "server" } }),
-    nitro({ preset: "node-server" }),
+    nitro({
+      preset: "node-server",
+      // Prevent the public staging preview from competing with the production domain.
+      ...(process.env.SEISMICENHANCE_STAGING === "true"
+        ? { routeRules: { "/**": { headers: { "x-robots-tag": "noindex, nofollow" } } } }
+        : {}),
+    }),
     viteReact(),
   ],
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
