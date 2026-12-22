@@ -1,4 +1,3 @@
-import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 
 const FEATURES = [
@@ -23,7 +22,7 @@ const FEATURES = [
   { key: "faultMode", category: "interpretation", label: "Fault picking", description: "Pick faults and export as CSV." },
 ];
 
-export default defineTool({
+export default {
   name: "list_features",
   title: "List features",
   description:
@@ -35,11 +34,11 @@ export default defineTool({
       .describe("Optional category to filter features by."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: ({ category }) => {
+  handler: ({ category }: { category?: string }) => {
     const items = category ? FEATURES.filter((f) => f.category === category) : FEATURES;
     return {
-      content: [{ type: "text", text: JSON.stringify(items, null, 2) }],
+      content: [{ type: "text" as const, text: JSON.stringify(items, null, 2) }],
       structuredContent: { count: items.length, features: items },
     };
   },
-});
+};

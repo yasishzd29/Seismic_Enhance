@@ -1,6 +1,5 @@
-import { defineTool } from "@lovable.dev/mcp-js";
 
-export default defineTool({
+export default {
   name: "get_app_info",
   title: "Get app info",
   description:
@@ -26,6 +25,6 @@ export default defineTool({
       ],
       documentationUrl: "/documentation.html",
     };
-    return { content: [{ type: "text", text: JSON.stringify(info, null, 2) }], structuredContent: info };
+    return { content: [{ type: "text" as const, text: JSON.stringify(info, null, 2) }], structuredContent: info };
   },
-});
+};
