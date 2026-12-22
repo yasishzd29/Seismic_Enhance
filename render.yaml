@@ -4,7 +4,7 @@ services:
     name: seismicenhance-independent-staging
     runtime: node
     repo: https://github.com/yasishzd29/Seismic_Enhance
-    branch: migration/independent-hosting
+    branch: security/dependency-hardening
     region: frankfurt
     plan: free
     buildCommand: npm ci --include=dev && npm run build

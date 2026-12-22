@@ -48,6 +48,18 @@ try {
   assert.ok(filter.structuredContent.features.length > 0);
   assert.ok(filter.structuredContent.features.every(x => x.category === "gain"));
   console.log("PASS independent MCP discovery and both public tools");
+  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+  const rejectedOrigin = await fetch(url + "/mcp", {
+    method: "POST", headers: { ...headers, origin: "https://example.invalid" }, body: "{}",
+  });
+  assert.equal(rejectedOrigin.status, 403);
+  const oversized = await fetch(url + "/mcp", {
+    method: "POST", headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", padding: "x".repeat(65536) }),
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal((await fetch(url + "/mcp")).status, 405);
+  console.log("PASS MCP origin, method and body-size safeguards");
 } finally {
   if (child.exitCode === null) { child.kill(); await once(child, "exit"); }
 }
