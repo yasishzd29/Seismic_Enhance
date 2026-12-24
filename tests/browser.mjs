@@ -54,6 +54,8 @@ try {
   // removed and explicitly fit the canvas before selecting a known demo reflector.
   await page.getByRole("button", { name: "Close spectrum" }).waitFor({ state: "detached" });
   const cv = page.getByRole("img", { name: /Seismic section display/ });
+  const displayScale = page.getByRole("button", { name: /display \/ scale/i });
+  if (await displayScale.getAttribute("aria-expanded") !== "true") await displayScale.click();
   await page.getByRole("button", { name: "Reset Both / Fit to Window" }).click();
   const trackButton = page.getByRole("button", { name: "Track horizon from seed" });
   assert.equal(await trackButton.isEnabled(), false, "Tracking must require a seed");
