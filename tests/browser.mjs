@@ -50,13 +50,60 @@ try {
   await page.getByRole("img",{name:"Power spectral density against temporal frequency in hertz"}).waitFor();
   await page.getByLabel("Spectrum zoom").selectOption("2");
   await page.getByRole("button",{name:"Close spectrum"}).click();
-  const cv=page.getByRole("img",{name:/Seismic section display/});
-  const rect=await cv.boundingBox();const scale=Math.min(rect.width/640,rect.height/420)*.95;
-  await page.mouse.move(rect.x+(rect.width-640*scale)/2+300*scale,rect.y+(rect.height-420*scale)/2+84*scale);
-  await page.getByRole("button",{name:"Set horizon seed at last cursor"}).click();
-  await page.getByRole("button",{name:"Track horizon from seed"}).click();
-  await page.locator("input").filter({hasText:""}).count();
-  await page.waitForFunction(()=>[...document.querySelectorAll("input")].some(i=>i.value==="Tracked horizon 1"));
+  // Closing the spectrum changes the workspace height. Wait for the drawer to be
+  // removed and explicitly fit the canvas before selecting a known demo reflector.
+  await page.getByRole("button", { name: "Close spectrum" }).waitFor({ state: "detached" });
+  const cv = page.getByRole("img", { name: /Seismic section display/ });
+  await page.getByRole("button", { name: "Reset Both / Fit to Window" }).click();
+  const trackButton = page.getByRole("button", { name: "Track horizon from seed" });
+  assert.equal(await trackButton.isEnabled(), false, "Tracking must require a seed");
+
+  // Real pointer input, not synthetic DOM events or direct React state changes.
+  // Read the current wrapper dimensions, which are the dimensions used by the
+  // app's fit algorithm, rather than a potentially stale canvas bounding box.
+  const target = { trace: 300, sample: 84 };
+  let actual = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await cv.scrollIntoViewIfNeeded();
+    const point = await cv.evaluate((canvas, seed) => {
+      const wrap = canvas.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      const scale = Math.min(wrap.clientWidth / 640, wrap.clientHeight / 420) * 0.95;
+      return {
+        x: rect.left + (wrap.clientWidth - 640 * scale) / 2 + seed.trace * scale,
+        y: rect.top + (wrap.clientHeight - 420 * scale) / 2 + seed.sample * scale,
+      };
+    }, target);
+    // Move away first so a new pointer event is sent even if layout is unchanged.
+    await page.mouse.move(point.x + 5, point.y + 5);
+    await page.mouse.move(point.x, point.y);
+    // After pointer delivery, check the visible readout, allowing React to settle.
+    try {
+      const readout = await page.waitForFunction(({ trace, sample }) => {
+        const text = document.querySelector("footer")?.textContent ?? "";
+        const t = text.match(/Trace:\s*(\d+)/);
+        const y = text.match(/TWT:\s*(\d+)\s*ms/);
+        if (!t || !y) return false;
+        const actualTrace = Number(t[1]), actualSample = Number(y[1]) / 2;
+        return Math.abs(actualTrace - trace) <= 3 && Math.abs(actualSample - sample) <= 3
+          ? { trace: actualTrace, sample: actualSample } : false;
+      }, target, { timeout: 1000 });
+      actual = await readout.jsonValue();
+      break;
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      // A resized view may still be settling. Recalculate and hover again.
+    }
+  }
+  assert.ok(actual, "A pointer over the known reflector must produce a valid trace/TWT readout");
+  await page.getByRole("button", { name: "Set horizon seed at last cursor" }).click();
+  await page.getByText(`Seed: trace ${actual.trace}, sample ${actual.sample}`, { exact: true }).waitFor();
+  assert.equal(await trackButton.isEnabled(), true, "Seed must enable tracking");
+  await trackButton.click();
+  await page.waitForFunction(() => [...document.querySelectorAll("input")].some(i => i.value === "Tracked horizon 1"));
+  const count = await page.getByText(/^horizon · \d+ pts$/).textContent();
+  assert.ok(Number(count.match(/(\d+) pts/)[1]) >= 3, "Tracked horizon must contain at least three points");
+  console.log(`PASS seeded horizon from trace ${actual.trace}, sample ${actual.sample}: ${count}`);
 
   await page.getByRole("switch",{name:"F-K dip fan filter"}).click();
   await page.waitForFunction(()=>document.querySelector('[aria-label="F-K dip fan filter"]')?.getAttribute("aria-checked")==="true");
