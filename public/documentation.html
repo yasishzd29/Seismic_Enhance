@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SeismicEnhance — Complete Documentation</title>
+  <title>SeismicEnhance — User Guide and Scientific Methods</title>
+  <meta name="description" content="User guide for 2D SEG-Y enhancement, F-K filtering, frequency spectrum analysis, assisted interpretation and reproducible exports." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -532,6 +533,8 @@
       <a href="#workflow">Workflow: Undo, Redo &amp; Markers</a>
       <a href="#noise-diag">Diagnostics Panel</a>
       <a href="#enhancement">Enhancement Workflow</a>
+      <a href="#spectral-workstation">Spectral Processing &amp; Spectrum</a>
+      <a href="#assisted-interpretation">Assisted Interpretation</a>
       <a href="#picks">Horizon &amp; Fault Picks</a>
       <a href="#pick-manager">Pick Manager</a>
       <a href="#recipe">Recipe &amp; Reproducibility</a>
@@ -541,6 +544,7 @@
       <a href="#tut1">Tutorial 1 · Marine Enhancement</a>
       <a href="#tut2">Tutorial 2 · Noise Analysis</a>
       <a href="#tut3">Tutorial 3 · Structural Picking</a>
+      <a href="#tut4">Tutorial 4 · Spectral QC</a>
 
       <div class="sb-cat">Reference</div>
       <a href="#shortcuts">Keyboard Shortcuts</a>
@@ -558,14 +562,15 @@
       <div class="hero">
         <div class="hero-ey">SeismicEnhance &middot; User Documentation</div>
         <h1>Parse &middot; Process &middot; Interpret &middot; Reproduce</h1>
-        <p class="hero-lead">A complete reference for SeismicEnhance — a browser-based workstation for loading, enhancing, and interpreting 2D seismic reflection profiles. Noise diagnostics, structure-oriented filtering, seismic attributes, horizon and fault picking, and full workflow reproducibility via exportable recipes and interpretation packages, all client-side with no installation required.</p>
+        <p class="hero-lead">A user guide and scientific methods reference for browser-based 2D seismic enhancement and interpretation: F-K dip-fan filtering, interactive spectra, frequency decomposition, seismic attributes, assisted horizon tracking, fault candidates and reproducible exports. <br><strong style="color:#fff">Updated 24 December 2026</strong>. <a href="/" style="color:#00C4B2">Open workstation →</a></p>
         <div class="hero-tags">
           <span class="hero-tag">Browser-based</span>
           <span class="hero-tag">No install required</span>
           <span class="hero-tag">Client-side processing</span>
           <span class="hero-tag">SEG-Y / SGY / SG8</span>
           <span class="hero-tag">Structure-oriented filtering</span>
-          <span class="hero-tag">Seismic attributes</span>
+          <span class="hero-tag">F-K &amp; FFT analysis</span>
+          <span class="hero-tag">Assisted interpretation</span>
           <span class="hero-tag">Reproducible workflow</span>
         </div>
       </div>
@@ -574,7 +579,7 @@
       <div class="sec" id="intro">
         <h2 class="sec-h">Introduction</h2>
         <p>Two-dimensional seismic reflection profiles are the primary imaging tool in exploration geoscience, crustal studies, and academic research. Raw seismic data in SEG-Y format carries a wealth of information, but making that information accessible requires careful control of amplitude display, noise suppression, and attribute extraction before any reliable geological interpretation can begin.</p>
-        <p>SeismicEnhance provides a complete, browser-based seismic interpretation workstation built around this pre-interpretation workflow. A SEG-Y file is loaded directly into the browser — no server upload, no data transfer, no external dependency. From there, the interpreter controls every aspect of the display and enhancement pipeline: gain correction, noise diagnostics, structure-oriented filtering, attribute overlays, and horizon and fault picking with CSV export.</p>
+        <p>SeismicEnhance provides a browser-based pre-interpretation workstation for a single 2D profile. SEG-Y samples are parsed and processed locally without uploading the file. The interface combines gain, spectral filters, traditional enhancement, seismic attributes, manual and assisted interpretation and exports. The original source file is not modified; the browser operates on a normalised, potentially decimated working grid.</p>
         <p>The tool is designed to be transparent and auditable. Every processing step is exposed through a clear control panel, and the original data is always preserved — the enhanced version and the original can be compared side-by-side at any point using the built-in Compare view. This documentation explains both how to use the tool and the geophysical principles behind each processing option.</p>
 
         <div class="callout note">
@@ -593,7 +598,7 @@
           <div class="feat-card">
             <div class="feat-ico">&#128229;</div>
             <div class="feat-ttl">Client-Side SEG-Y Loading</div>
-            <div class="feat-dsc">Drag and drop or upload SEG-Y, SGY, and SG8 files. All processing runs in the browser — no data leaves your machine. Supports standard 2D marine and land profiles.</div>
+            <div class="feat-dsc">Drag and drop or upload SEG-Y, SGY, and SG8 files. Seismic samples are processed in the browser without uploading the file. Supports standard 2D marine and land profiles.</div>
           </div>
           <div class="feat-card">
             <div class="feat-ico">&#128444;&#65039;</div>
@@ -603,7 +608,7 @@
           <div class="feat-card">
             <div class="feat-ico">&#128200;</div>
             <div class="feat-ttl">Instantaneous Attribute Suite</div>
-            <div class="feat-dsc">Compute and overlay seven seismic attributes derived from the Hilbert transform: instantaneous amplitude, phase, frequency, cosine of phase, sweetness, RMS amplitude, and similarity (coherence).</div>
+            <div class="feat-dsc">Compute and display seven seismic attributes: instantaneous amplitude, phase, frequency, cosine of phase, sweetness, RMS amplitude, and similarity (coherence).</div>
           </div>
           <div class="feat-card">
             <div class="feat-ico">&#128268;</div>
@@ -613,12 +618,12 @@
           <div class="feat-card">
             <div class="feat-ico">&#9881;&#65039;</div>
             <div class="feat-ttl">Enhancement Filters</div>
-            <div class="feat-dsc">Three-stage enhancement pipeline: median filter for spike and burst noise removal, structure-oriented filtering (SOF) for along-dip smoothing, and reflector sharpening for improved event resolution.</div>
+            <div class="feat-dsc">F-K dip-fan and temporal band-pass filtering, plus median filtering, along-dip smoothing and reflector sharpening. Interactive temporal PSD and FFT RGB support frequency-domain QC.</div>
           </div>
           <div class="feat-card">
             <div class="feat-ico">&#128204;</div>
             <div class="feat-ttl">Horizon &amp; Fault Picking</div>
-            <div class="feat-dsc">Interactive picking of horizons and faults with color-coded overlays, a live pick manager, keyboard shortcuts, and one-click CSV export. Picks integrate directly into SeisDepth for depth conversion.</div>
+            <div class="feat-dsc">Manual horizon and fault picks, seeded correlation tracking, fault-candidate decorrelation, named and independently visible picks, and CSV export for downstream interpretation.</div>
           </div>
           <div class="feat-card">
             <div class="feat-ico">&#8617;&#65039;</div>
@@ -628,7 +633,7 @@
           <div class="feat-card">
             <div class="feat-ico">&#128260;</div>
             <div class="feat-ttl">Recipe &amp; Reproducibility</div>
-            <div class="feat-dsc">Export all active display and enhancement settings as a JSON recipe file. Import the same recipe on any data to reproduce the exact workflow. Bundle picks, recipe, and exports into a single interpretation package for archiving or sharing.</div>
+            <div class="feat-dsc">Export all active display and enhancement settings as a JSON recipe file. Import the same recipe on any data to reproduce the exact workflow. Save picks, markers, settings, metadata and QC as a JSON interpretation package; export figures and numeric data separately.</div>
           </div>
         </div>
       </div>
@@ -639,7 +644,7 @@
         <p>This section explains the geophysical and signal-processing theory underlying the display modes, attributes, and enhancement filters in SeismicEnhance. Understanding these principles allows you to choose the right combination of tools for your data and to interpret the outputs correctly.</p>
 
         <!-- SEISMIC TRACES & SEG-Y -->
-        <h3 class="sub-h" id="concepts">Seismic Traces &amp; the SEG-Y Format</h3>
+        <h3 class="sub-h" id="segy-theory">Seismic Traces &amp; the SEG-Y Format</h3>
         <p>A 2D seismic reflection profile is a collection of <strong>seismic traces</strong>, one recorded per shot-receiver pair or per common midpoint (CMP) gather after stacking. Each trace is a time series recording the amplitude of ground motion (or pressure, for hydrophones) as a function of two-way travel time (TWT). The trace records reflections from subsurface geological boundaries where acoustic impedance changes.</p>
         <p>SEG-Y is the standard file format for storing seismic data, maintained by the Society of Exploration Geophysicists. A SEG-Y file consists of a 3200-byte EBCDIC text header, a 400-byte binary file header containing global parameters (sample rate, data format, number of samples), and a sequence of traces each preceded by a 240-byte binary trace header containing per-trace metadata (CDP number, shot coordinates, recording time, and so on). SeismicEnhance reads the file header to determine sample interval and trace count, and reads the trace headers and amplitude samples for display.</p>
 
@@ -852,14 +857,14 @@
       <!-- INTERFACE OVERVIEW -->
       <div class="sec" id="interface">
         <h2 class="sec-h">Interface Overview</h2>
-        <p>The SeismicEnhance interface is organized into eight functional areas. All panels update interactively as settings are changed; no Apply button is required.</p>
+        <p>The workstation has a toolbar, processing controls, interactive seismic canvas, optional spectrum and diagnostics panels, and coordinate readout. Processing updates in the background when settings change; wait for completion before exporting.</p>
 
         <div class="iface-dg">
           <div class="iface-hdr">SeismicEnhance &middot; Panel Layout</div>
           <div class="iface-body">
             <div class="iface-panel" style="margin-bottom:9px;">
               <div class="iface-pt">&#9312; Toolbar</div>
-              Upload SEG-Y &nbsp;&middot;&nbsp; Load demo &nbsp;&middot;&nbsp; Quick tour &nbsp;&middot;&nbsp; Export View &nbsp;&middot;&nbsp; Export Enhanced &nbsp;&middot;&nbsp; Export Grid CSV &nbsp;&middot;&nbsp; Export Noise Map &nbsp;&middot;&nbsp; Compare &nbsp;&middot;&nbsp; Shortcuts &nbsp;&middot;&nbsp; Docs &nbsp;&middot;&nbsp; Help (?)
+              Upload SEG-Y &nbsp;&middot;&nbsp; Load demo &nbsp;&middot;&nbsp; Quick tour &nbsp;&middot;&nbsp; Spectrum &nbsp;&middot;&nbsp; Controls &nbsp;&middot;&nbsp; Diagnostics &nbsp;&middot;&nbsp; Exports ▾ &nbsp;&middot;&nbsp; Compare &nbsp;&middot;&nbsp; Help ▾
             </div>
             <div class="iface-g2">
               <div class="iface-panel">
@@ -873,6 +878,8 @@
                 Gain / Amplitude: AGC, window, clip, brightness, contrast<br>
                 Noise Visibility: highlight mode, frequency decomposition, envelope<br>
                 Enhancement: median filter, SOF, reflector sharpening<br>
+                Spectral processing: F-K fan, temporal band-pass, FFT spectral RGB<br>
+                Assisted interpretation: fault candidate map and seeded tracking<br>
                 Interpretation: horizon picks, fault picks, color, CSV export<br>
                 Pick manager: live list of all current picks<br>
                 Markers: named position markers<br>
@@ -914,10 +921,12 @@
               <tr><td><strong>Upload SEG-Y</strong></td><td>-</td><td>Opens a file picker dialog. Accepts .segy, .sgy, and .sg8 files. Alternatively, drag and drop the file onto the canvas drop zone.</td></tr>
               <tr><td><strong>Load demo</strong></td><td>-</td><td>Loads a built-in demo SEG-Y section so you can explore all features without needing your own data file. Useful for first-time users and for testing settings before working with real data.</td></tr>
               <tr><td><strong>Quick tour</strong></td><td>-</td><td>Launches a brief guided tour that walks through the main workflow steps: loading data, running enhancement filters, picking horizons and faults, and exporting results.</td></tr>
-              <tr><td><strong>Export View</strong></td><td>-</td><td>Saves the currently visible seismic section exactly as displayed (with current display mode, attribute overlay, and gain settings) as a PNG image.</td></tr>
+              <tr><td><strong>Spectrum</strong></td><td>-</td><td>Open the interactive temporal PSD with raw/processed comparison and band-pass controls.</td></tr>
+              <tr><td><strong>Diagnostics</strong></td><td>-</td><td>Show or hide section QC and metadata.</td></tr>
+              <tr><td><strong>Exports ▾ — Export View</strong></td><td>-</td><td>Saves the currently visible seismic section exactly as displayed (with current display mode, attribute overlay, and gain settings) as a PNG image.</td></tr>
               <tr><td><strong>Export Enhanced</strong></td><td>-</td><td>Saves the full section width with all active enhancement filters and attribute overlays applied as a PNG image, regardless of the current viewport zoom.</td></tr>
-              <tr><td><strong>Export Grid CSV</strong></td><td>-</td><td>Exports the processed seismic amplitude grid as a comma-separated file (trace, TWT, amplitude), making the enhanced data available for further analysis in external tools.</td></tr>
-              <tr><td><strong>Export Noise Map</strong></td><td>-</td><td>Saves the active noise visualization (noise highlight overlay or frequency decomposition RGB) as a PNG image for noise analysis reporting.</td></tr>
+              <tr><td><strong>Export Grid CSV</strong></td><td>-</td><td>Exports a numeric matrix of processed working-grid values, one row per time sample, one column per working trace.</td></tr>
+              <tr><td><strong>Export Noise Map</strong></td><td>-</td><td>Saves the diagnostics SNR map as PNG.</td></tr>
               <tr><td><strong>Compare</strong></td><td><code>C</code></td><td>Toggles a side-by-side split view comparing the original (unprocessed) section with the current enhanced / attributed display.</td></tr>
               <tr><td><strong>Shortcuts</strong></td><td>-</td><td>Opens an inline keyboard shortcut reference panel listing all available key bindings.</td></tr>
               <tr><td><strong>Docs</strong></td><td>-</td><td>Opens this documentation page.</td></tr>
@@ -930,7 +939,7 @@
       <!-- LOADING A SEG-Y FILE -->
       <div class="sec" id="loading">
         <h2 class="sec-h">Loading a SEG-Y File</h2>
-        <p>SeismicEnhance processes the SEG-Y file entirely within the browser. No data is uploaded to any server. The file is read using the browser's native File API, which means there is no practical limit imposed by SeismicEnhance itself — large files are limited only by the available RAM of your device.</p>
+        <p>SeismicEnhance parses and processes SEG-Y locally in browser web workers. The upload limit is 350 MiB. The parser accepts big-endian sample formats 1 (IBM float), 2 (32-bit integer), 3 (16-bit integer), 5 (IEEE float) and 8 (8-bit integer). Each working-grid axis is capped at 4096 samples or traces by stride decimation; the effective interval increases when time is decimated. Decimation is not anti-alias filtered and amplitudes are globally normalised. Large files may still exceed available memory; processing is not a full-resolution or amplitude-preserving seismic processing workflow.</p>
 
         <div class="steps">
           <div class="step"><div class="step-n">1</div><div class="step-b">
@@ -939,11 +948,11 @@
           </div></div>
           <div class="step"><div class="step-n">2</div><div class="step-b">
             <h4>Inspect the initial display</h4>
-            <p>The section will load in Greyscale mode with no AGC and no filters applied. This gives you the closest view of the raw data. Check the coordinates readout by hovering over the section to confirm that sample interval (TWT spacing) and trace numbering are reading correctly.</p>
+            <p>The section initially uses Greyscale, no AGC and no optional filters; the default clipping control is 1%. Compare against the original normalised working grid and preserve the original file. Check the coordinates readout by hovering over the section to confirm that sample interval (TWT spacing) and trace numbering are reading correctly.</p>
           </div></div>
           <div class="step"><div class="step-n">3</div><div class="step-b">
             <h4>Set the distance scale (optional)</h4>
-            <p>If you know the CDP or trace spacing in metres, enter it in the <strong>Trace/CDP Spacing (m)</strong> field and select the distance unit (m or km). The distance axis on the section will then show true horizontal distances and the total line length will be computed automatically.</p>
+            <p>If you know the CDP or trace spacing in metres, enter it in the <strong>Trace/CDP Spacing (m)</strong> field and select the distance unit (m or km). Enter spacing per working-grid trace (original spacing multiplied by the trace stride if decimated). The distance axis is a relative estimate for uniformly spaced traces, not surveyed coordinates.</p>
           </div></div>
           <div class="step"><div class="step-n">4</div><div class="step-b">
             <h4>Run initial Diagnostics</h4>
@@ -1019,13 +1028,46 @@
 
       <!-- DIAGNOSTICS PANEL -->
       <div class="sec" id="spectral-workstation">
-        <h2>Sampling-aware spectral processing and assisted interpretation</h2>
-        <p>Open <strong>Spectrum</strong> in the toolbar for averaged trace-wise temporal power spectral density (PSD). Each selected trace is demeaned and Hann-windowed before Fourier transformation. The one-sided PSD uses the effective working-grid sample interval, with units of normalized amplitude squared per Hz; the vertical scale is 10 log10(PSD). Zoom, inspect bins and compare raw versus processed signal. Up to 64 evenly spaced traces are sampled. Zero padding interpolates frequency bins but does not increase true frequency resolution.</p>
-        <p><strong>F-K dip fan:</strong> a separable two-dimensional FFT transforms the working time–trace grid. The symmetric fan preserves slopes up to the selected threshold |k/f| × 1000 ms per working trace, then applies a cosine transition. It suppresses steep coherent events of either sign. No physical velocity is inferred: regular spacing is assumed, and the threshold uses trace index, not metres. Large grids are processed in overlapping tiles with weighted overlap blending. Boundary effects, aliasing and possible signal removal require review with Compare.</p>
-        <p><strong>Temporal band-pass and FFT spectral RGB:</strong> the trace-wise FFT uses physical frequency bins from effective sampling. Raised-cosine transitions reduce abrupt cutoff ringing. The red, green and blue channels represent high, middle and low bands, respectively. Prior legacy decomposition remains available and does not have calibrated Hz cutoffs. The normalized input data may have been decimated without anti-alias filtering; these displays are exploratory.</p>
-        <p><strong>Seeded horizon tracking:</strong> hover on a reflector, set the seed, then track in both directions. Normalized local adjacent-trace correlation with a bounded sample shift stops below a confidence threshold. Manually review the polyline. The fault candidate map is a zero-lag local decorrelation attribute, not a confirmed fault classification; noise, dip and stratigraphic changes can produce discontinuities.</p>
-        <p><strong>Exports:</strong> numeric working-grid CSV and derived big-endian IEEE-float SEG-Y retain the processed normalized grid and effective sampling, but not original amplitudes, acquisition geometry, or original trace headers; external quantitative processing requires the original file. Publication PNG adds a white background, relative TWT and trace-index axes, filename and filter recipe. It is a display figure, without interpretive picks; use Export View for the current interpretation overlays. Algorithms run locally in web workers; files are not uploaded.</p>
+        <h2 class="sec-h">Spectral Processing &amp; Interactive Spectrum</h2>
+        <p>These tools operate on the normalised time–trace working grid. The effective time sampling interval, Δt in seconds, determines the Nyquist frequency; do not infer original bandwidth from a decimated grid.</p>
+        <div class="eq-wrap"><div class="eq-label">Sampling and FFT frequency bins</div>
+          $$ f_N = \frac{1}{2\Delta t},\qquad f_j = \frac{j}{N_{FFT}\Delta t} $$
+          <div class="eq-note">Zero padding refines the frequency-bin spacing but does not improve the intrinsic resolution of the recorded time window. For example, an effective 2 ms interval gives a Nyquist frequency of 250 Hz.</div>
+        </div>
+        <h3 class="sub-h" id="spectrum-analysis">Interactive frequency spectrum (PSD)</h3>
+        <p>Click <strong>Spectrum</strong> in the toolbar after loading data. The chart estimates a one-sided temporal power spectral density by demeaning each trace, applying a Hann window, calculating its FFT and averaging periodograms across up to 64 evenly spaced working traces. It is not a cursor-selected time window or F-K spectrum.</p>
+        <div class="eq-wrap"><div class="eq-label">One-sided periodogram (interior frequency bins)</div>
+          $$ P_j=\frac{2\Delta t}{\sum_n w_n^2}\left|\sum_n w_n(x_n-\bar{x})e^{-2\pi ijn/N_{FFT}}\right|^2 $$
+          <div class="eq-note">DC and Nyquist bins are not doubled. PSD is reported in normalised amplitude squared per Hz, displayed as 10 log10(PSD), not absolute acquisition power.</div>
+        </div>
+        <ol><li>Compare the raw and processed peak frequencies and curves. The processed curve includes active gain and enhancement operations, not just spectral filters.</li><li>Select Full, 2× or 4× zoom and hover over the graph to inspect frequency and PSD values.</li><li>Set Low cut and High cut in Hz, within the displayed Nyquist limit, then select Apply band-pass. The shaded region is the chosen band even when the filter is disabled.</li><li>Review the processed curve and canvas together. A smaller peak does not alone demonstrate an improved signal-to-noise ratio.</li></ol>
+        <h3 class="sub-h" id="fk-filter">F-K dip-fan filtering</h3>
+        <p>The separable 2D FFT maps a seismic section from time and trace indices to frequency and spatial wavenumber. The symmetric fan retains events with absolute time–trace slopes below a user-defined limit and tapers steeper dips of both signs.</p>
+        <div class="eq-wrap"><div class="eq-label">Apparent slope in the working grid</div>
+          $$ s = 1000\left|\frac{k}{f}\right|\quad [\mathrm{ms/working\ trace}] $$
+          <div class="eq-note">k is in cycles per working trace and f in Hz. This is apparent time slope, not true geological dip or physical velocity; regular trace spacing is assumed.</div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>Control</th><th>Meaning</th><th>Default</th></tr></thead><tbody>
+          <tr><td>F-K dip fan filter</td><td>Enable symmetric slope-domain rejection</td><td>Off</td></tr>
+          <tr><td>Max retained slope</td><td>Pass slopes up to this limit (0–60 ms/working trace)</td><td>8</td></tr>
+          <tr><td>Fan transition</td><td>Cosine taper from pass to reject (1–30 ms/working trace)</td><td>4</td></tr>
+        </tbody></table></div>
+        <p>In <strong>Spectral processing</strong>, enable the fan, select a conservative threshold and inspect Compare. Increase the maximum retained slope if steep genuine reflections disappear; widen the transition to soften the cutoff. Grids larger than 1024 along either axis are processed in overlapping tiles with weighted blending. Edge effects, aliasing and local discontinuities remain possible.</p>
+        <h3 class="sub-h" id="temporal-bandpass">Temporal band-pass and FFT spectral RGB</h3>
+        <p><strong>Temporal band-pass</strong> uses the trace-wise FFT with 5 Hz raised-cosine transitions outside the selected passband. The defaults are 5–80 Hz (clamped to Nyquist). The filter removes the trace mean and restores the normalised-grid neutral level. Enable it from the spectrum panel or Spectral processing. A chosen band should reflect the actual data spectrum, target resolution and noise characteristics.</p>
+        <p><strong>FFT spectral RGB</strong> maps absolute band-limited responses to blue (low), green (middle) and red (high), with nominal splits of 25 and 60 Hz. Adjust Blue / green split and Green / red split to the observed spectrum. The colour mixture indicates relative band content, not lithology, fluid type or proof of noise. This is a three-band FFT display, not a time-frequency wavelet transform. Legacy decomposition remains available but its controls are not calibrated Hz cutoffs.</p>
+        <p><strong>Processing order:</strong> F-K → temporal band-pass → median → along-dip smoothing → sharpening → AGC → clipping → brightness/contrast → incoherent amplification. Display priority is fault candidate map, FFT RGB, seismic attribute, legacy RGB, then amplitude/overlay rendering. Turn off higher-priority modes to see other displays.</p>
+        <div class="callout warn"><div class="c-body"><div class="c-ttl">Scientific quality control</div><p>Preserve the original SEG-Y file. In sub-basalt or steeply dipping zones, coherent geological reflections may occupy the same spectral or slope region as noise. Use conservative settings and confirm continuity on the raw comparison; do not equate loss of energy with successful noise attenuation.</p></div></div>
         <p>Method references: <a href="https://wiki.seg.org/wiki/Frequency-wavenumber_filtering">SEG, Frequency-wavenumber filtering</a>; <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.periodogram.html">SciPy, periodogram</a>.</p>
+      </div>
+      <div class="sec" id="assisted-interpretation">
+        <h2 class="sec-h">Assisted Interpretation</h2>
+        <h3 class="sub-h">Seeded horizon tracking</h3>
+        <ol><li>Hover over a coherent reflector on the seismic canvas, preferably at a consistent peak or trough.</li><li>In Assisted interpretation, click <strong>Set horizon seed at last cursor</strong>. Check the trace and sample readout.</li><li>Click <strong>Track horizon from seed</strong>. A new named horizon is added to Pick Manager if tracking succeeds.</li><li>Check continuity against raw data, rename or hide the pick, and delete or retrack incorrect segments. Manually pick across discontinuities only if geologically justified.</li></ol>
+        <p>The tracker uses the original normalised working grid, not the processed display. It walks in both directions, searching ±5 samples per adjacent trace with a local ±7-sample correlation window. The correlation score includes a small shift penalty and the walk stops below 0.65. This is a local correlation tracker, not a global horizon solution or machine-learning classifier.</p>
+        <h3 class="sub-h">Fault candidate map</h3>
+        <p>Enable <strong>Fault candidate map</strong> to display a Plasma-coloured estimate of adjacent-trace zero-lag decorrelation on the processed grid. In a ±8-sample neighbourhood, the attribute is (1 − r)/2, where r is local normalised correlation. Values approaching one indicate stronger decorrelation; zero-variance windows are assigned zero. Compare with amplitude and similarity displays before manually picking fault segments.</p>
+        <div class="callout warn"><div class="c-body"><div class="c-ttl">Candidates, not confirmed faults</div><p>Steep dips, noise, unconformities, stratigraphic terminations, volcanic facies and processing artefacts can all produce decorrelation. Tracking can jump cycles or stop prematurely. Interpret all automatic results in geological context.</p></div></div>
       </div>
       <div class="sec" id="noise-diag">
         <h2 class="sec-h">Diagnostics Panel</h2>
@@ -1042,28 +1084,8 @@
         <p>The incoherent noise amplifier isolates trace-to-trace amplitude variations (energy that differs between adjacent traces) and multiplies them by the specified <strong>Amplify factor</strong> (default: 2&times;). This makes spatially-incoherent features dramatically more visible, helping to identify noise source patterns — for example, periodic noise from a power-line harmonic at a specific trace interval, or bursts of interference confined to a subset of receivers.</p>
 
         <h3 class="sub-h">Frequency Decomposition (RGB)</h3>
-        <p>Frequency decomposition splits the seismic section into three frequency bands and assigns each a primary color channel: Low frequency (below the Low/Mid split) is mapped to red, Mid frequency (between the two split values) to green, and High frequency (above the Mid/High split) to blue. The composite RGB image reveals how frequency content varies spatially across the section.</p>
-        <p>Noise is typically concentrated in the high-frequency (blue) channel for random electronic noise, or in the low-frequency (red) channel for ground roll or swell noise on marine data. A clean reflector will appear balanced across channels; a noise-contaminated zone will show a strong single-color cast.</p>
-
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>Channel</th><th>Default split</th><th>Color</th><th>Typical geological / noise association</th></tr></thead>
-            <tbody>
-              <tr><td>Low frequency</td><td>&lt; 25 Hz</td><td>Red</td><td>Ground roll residuals, water-bottom multiples, swell noise, deep low-frequency reflectors</td></tr>
-              <tr><td>Mid frequency</td><td>25 – 60 Hz</td><td>Green</td><td>Primary reflection content for most exploration seismic (dominant signal band)</td></tr>
-              <tr><td>High frequency</td><td>&gt; 60 Hz</td><td>Blue</td><td>Electronic noise, high-resolution shallow reflectors, sharpened edges</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="callout note">
-          <div class="c-ico">&#8505;&#65039;</div>
-          <div class="c-body">
-            <div class="c-ttl">Adjusting frequency split values</div>
-            <p>The default split values (25 Hz and 60 Hz) are appropriate for conventional offshore exploration seismic with a dominant frequency of 30 to 50 Hz. For high-resolution shallow data (dominant frequency 100 to 200 Hz), increase both split values accordingly. For legacy or deep data with a dominant frequency below 20 Hz, lower the splits to keep the primary signal content in the green channel.</p>
-          </div>
-        </div>
-
+        <p>Use <a href="#temporal-bandpass">FFT spectral RGB</a> for sampling-aware three-band analysis. Blue represents low frequencies, green middle frequencies and red high frequencies. Legacy decomposition (RGB) uses smoothing-based approximations rather than calibrated frequency bands; its split controls must not be interpreted as physical Hz.</p>
+        <p>Frequency dominance alone is not diagnostic of noise or geology. Compare the spectrum, original amplitude display and structural continuity before interpreting an RGB anomaly.</p>
         <h3 class="sub-h">Trace Envelope Overlay</h3>
         <p>When enabled, the instantaneous amplitude envelope A(t) of each trace is drawn as a smooth curve overlaid on the seismic section. This makes it easy to identify where the reflection energy is concentrated, compare relative reflection strengths across the section, and spot amplitude anomalies or attenuation shadows without switching to a full attribute display.</p>
       </div>
@@ -1153,7 +1175,7 @@
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
             <h4>Export as CSV</h4>
-            <p>Click <strong>Export Picks as CSV</strong> to download all current picks as a comma-separated file. The CSV contains columns for pick type (horizon or fault), trace number, and TWT (ms). This file can be imported directly into SeisDepth for depth conversion or into GIS and mapping software for structural analysis.</p>
+            <p>Click <strong>Export Picks as CSV</strong> to download all current picks as a comma-separated file. The CSV contains columns for pick ID, name, working trace index, relative time in ms, pick type, colour and visibility. This file can be imported directly into SeisDepth for depth conversion or into GIS and mapping software for structural analysis.</p>
           </div></div>
         </div>
 
@@ -1208,7 +1230,7 @@
         <h2 class="sec-h">Pick Manager</h2>
         <p>The Pick Manager panel provides a live summary of all horizon and fault picks currently stored in the session. It updates automatically as picks are added or removed and gives you an at-a-glance record of your interpretation without needing to export the CSV first.</p>
         <p>Each entry in the Pick Manager shows the pick type (horizon or fault), its colour, and the number of points it contains. If picks have been assigned names via the pick colour workflow, those labels are shown here. This makes it straightforward to confirm that all intended features have been picked before exporting, and to identify any stray or accidental single-point picks that should be removed.</p>
-        <p>To remove all picks and start fresh, use the <strong>Clear All Picks</strong> button in the Interpretation Overlays section of the control panel. Individual pick segments cannot be deleted independently in the current version — see the <a href="#limits">Limitations &amp; Roadmap</a> for planned selective pick deletion.</p>
+        <p>Use Delete on an individual pick in Pick Manager or Clear All Picks to remove the complete set. Each pick can be renamed and toggled visible/hidden. Individual point editing is not supported.</p>
 
         <div class="callout tip">
           <div class="c-ico">&#128161;</div>
@@ -1225,44 +1247,46 @@
         <p>The Recipe &amp; Reproducibility panel is one of the most important additions to SeismicEnhance. It addresses a fundamental requirement in research and professional workflows: the ability to document exactly what processing and display settings were applied to a section, and to reproduce that exact result on the same data at a later date or share it with a colleague.</p>
 
         <h3 class="sub-h">What is a Recipe?</h3>
-        <p>A recipe is a JSON snapshot of every active setting in SeismicEnhance at a given moment: display mode, attribute selection, gain parameters (AGC window, clip %, brightness, contrast), all enabled enhancement filters and their parameter values, and any noise visibility settings. The recipe does <em>not</em> contain the seismic data itself — it records only the processing instructions applied to it.</p>
-        <p>The Recipe panel shows the current state as a compact live summary. For example, a section displayed in Variable Density mode with AGC at 50 samples and the median filter at 3 px active would appear as something like <code>VD · AGC(50) · Clip(1%) · Median(3px)</code>, giving you an instant read of the active processing chain.</p>
+        <p>A recipe is a JSON object with version, recipeSummary, settings and exportedAt. The settings record the active display, gain, legacy and spectral filters, interpretation and view controls. Recipes contain no seismic samples or picks; preserve the source file and working-grid sampling separately.</p>
+        <p>The Recipe panel shows the active processing steps as a compact live summary, for example <code>AGC(50) · Median(3,both) · Clip(1%)</code>, giving you an instant read of the active processing chain.</p>
 
         <h3 class="sub-h">Export Recipe</h3>
         <p>Click <strong>Export recipe</strong> to download the current settings as a JSON file. This file can be stored alongside the SEG-Y data for archival purposes, attached to a technical report, or shared with a co-worker who needs to reproduce the same display for the same survey line.</p>
 
-<pre><span class="ct">/* Example recipe JSON structure */</span>
-{
-  <span class="ck">"displayMode"</span>: <span class="cs">"variableDensity"</span>,
-  <span class="ck">"attribute"</span>: <span class="cs">"none"</span>,
-  <span class="ck">"agc"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"window"</span>: <span class="cv">50</span> },
-  <span class="ck">"clip"</span>: <span class="cv">1</span>,
-  <span class="ck">"brightness"</span>: <span class="cv">0</span>,
-  <span class="ck">"contrast"</span>: <span class="cv">1</span>,
-  <span class="ck">"medianFilter"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"kernel"</span>: <span class="cv">3</span> },
-  <span class="ck">"sof"</span>: { <span class="ck">"enabled"</span>: <span class="cv">true</span>, <span class="ck">"strength"</span>: <span class="cv">4</span> },
-  <span class="ck">"sharpening"</span>: { <span class="ck">"enabled"</span>: <span class="cv">false</span> }
-}</pre>
+<pre><code>{
+  "version": 1,
+  "settings": {
+    "mode": "grey",
+    "fkOn": true,
+    "fkMaxSlope": 8,
+    "fkTransition": 4,
+    "bandpassOn": true,
+    "bandpassLow": 5,
+    "bandpassHigh": 80,
+    "spectralRgb": false
+  }
+}</code></pre>
+        <p>Illustrative partial recipe: import merges the specified settings into the current session; omitted settings retain their existing values. Export a full recipe to record the complete state.</p>
 
         <h3 class="sub-h">Import Recipe</h3>
-        <p>Click <strong>Import recipe</strong> to load a previously exported JSON recipe file. All controls in the panel update immediately to the saved values, and the seismic canvas re-renders with the imported settings applied. This allows you to switch instantly between different processing scenarios (for example, a conservative minimal-filtering recipe and an aggressive noise-suppression recipe) without manually resetting each control.</p>
+        <p>Click <strong>Import recipe</strong> to load a previously exported JSON recipe file. Saved keys are merged into current settings, and the seismic canvas re-renders with the imported settings applied. This allows you to switch instantly between different processing scenarios (for example, a conservative minimal-filtering recipe and an aggressive noise-suppression recipe) without manually resetting each control.</p>
 
         <div class="callout note">
           <div class="c-ico">&#8505;&#65039;</div>
           <div class="c-body">
             <div class="c-ttl">Data-independent recipes</div>
-            <p>A recipe file contains no seismic data, only processing parameters. The same recipe can be applied to any compatible SEG-Y section, making it useful as a standard processing template for a survey campaign — for instance, applying a consistent set of display and enhancement settings to all lines in a regional 2D grid for uniform presentation in a final report.</p>
+            <p>A recipe file contains no seismic data, only processing parameters. The same recipe can be applied to compatible SEG-Y sections, but effective sampling and geological context may differ, making it useful as a standard processing template for a survey campaign — for instance, applying a consistent set of display and enhancement settings to all lines in a regional 2D grid for uniform presentation in a final report.</p>
           </div>
         </div>
 
         <h3 class="sub-h">Export Interpretation Package</h3>
-        <p>The <strong>Export interpretation package</strong> button bundles everything produced during a session into a single downloadable archive. The package typically includes the exported enhanced image, the picks CSV, the recipe JSON, the noise map (if generated), and the grid CSV (if exported). This gives a complete, self-contained record of the interpretation that can be archived with the project data or passed to a collaborator without any risk of mismatched settings or missing files.</p>
+        <p>The <strong>Export interpretation package</strong> button downloads seismic_interpretation_package.json: source filename, recipe summary, settings, picks, markers, metadata, QA metrics and export timestamp. It is a JSON record, not a ZIP archive or complete session restore. Download images, CSVs and derived SEG-Y separately and retain the original SEG-Y.</p>
 
         <div class="callout tip">
           <div class="c-ico">&#128161;</div>
           <div class="c-body">
             <div class="c-ttl">Recommended archival workflow</div>
-            <p>At the end of every interpretation session, export the interpretation package before closing the browser. Store it alongside the original SEG-Y file in your project data directory. The package, the SEG-Y file, and a SeisDepth JSON model together form a complete, reproducible record of the seismic data from loading through to depth-converted structural picks.</p>
+            <p>At the end of every interpretation session, export the interpretation package before closing the browser. Store it alongside the original SEG-Y file in your project data directory. Save separate figure and numeric exports, software revision, original SEG-Y, effective sampling and any downstream velocity model alongside the package.</p>
           </div>
         </div>
       </div>
@@ -1291,19 +1315,21 @@
               <tr>
                 <td><strong>Export Grid CSV</strong></td>
                 <td>CSV</td>
-                <td>The processed seismic amplitude grid as (trace, TWT, amplitude) triplets for every sample in the enhanced section</td>
+                <td>Numeric processed normalised grid: rows are time samples, columns are working traces; no header or coordinate columns</td>
                 <td>External numerical analysis; importing the enhanced grid into Python, MATLAB, or GIS; feeding processed amplitudes into attribute workflows outside the browser</td>
               </tr>
               <tr>
-                <td><strong>Export Noise Map</strong></td>
+                <td><strong>Derived SEG-Y</strong></td><td>SGY</td><td>Numeric processed normalised grid as big-endian IEEE float SEG-Y with effective sampling and synthetic trace headers</td><td>Exploratory interchange; not a replacement for original acquisition data</td></tr>
+              <tr><td><strong>Publication PNG</strong></td><td>PNG</td><td>White-background processed display with filename, axes (relative TWT and working trace index) and filter summary; no picks</td><td>Figure preparation; review labels and units before submission</td></tr>
+              <tr><td><strong>Export Noise Map</strong></td>
                 <td>PNG</td>
-                <td>The active noise visualization (noise highlight overlay or frequency decomposition RGB) at full section width</td>
+                <td>Diagnostics SNR map (PNG)</td>
                 <td>Documenting noise characterization results; quality control reporting; comparing pre- and post-enhancement noise levels</td>
               </tr>
               <tr>
                 <td><strong>Export Picks as CSV</strong></td>
                 <td>CSV</td>
-                <td>All horizon and fault picks as a CSV file with columns: Type, Trace, TWT (ms)</td>
+                <td>All picks with ID, name, zero-based working trace index, relative time in ms, type, colour and visibility</td>
                 <td>Import into SeisDepth for depth conversion; import into GIS software for mapping; archival of interpretation results</td>
               </tr>
               <tr>
@@ -1314,23 +1340,21 @@
               </tr>
               <tr>
                 <td><strong>Export interpretation package</strong></td>
-                <td>Archive</td>
-                <td>All session outputs bundled: enhanced image, picks CSV, recipe JSON, noise map, and grid CSV</td>
+                <td>JSON</td>
+                <td>Settings, picks, markers, metadata, QA and filename; no images or sample grid</td>
                 <td>Complete session archival; project handover; ensuring no output files are lost or mismatched when passing work to collaborators</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h4 class="sss-h">Exported CSV Format</h4>
-<pre><span class="ct"># SeismicEnhance pick export</span>
-<span class="ct"># Columns: Type, Trace, TWT_ms</span>
-<span class="ck">Type</span>,<span class="ck">Trace</span>,<span class="ck">TWT_ms</span>
-<span class="cs">horizon</span>,<span class="cv">1</span>,<span class="cv">842.0</span>
-<span class="cs">horizon</span>,<span class="cv">2</span>,<span class="cv">845.5</span>
-<span class="cs">horizon</span>,<span class="cv">3</span>,<span class="cv">848.0</span>
-<span class="cs">fault</span>,<span class="cv">145</span>,<span class="cv">1120.0</span>
-<span class="cs">fault</span>,<span class="cv">145</span>,<span class="cv">1480.0</span></pre>
+        <h4 class="sss-h">Exported CSV format</h4>
+        <p>Pick CSV example (illustrative values; trace indices start at zero):</p>
+<pre><code>pick_id,pick_name,trace_index,time_ms,pick_type,color,visible
+p1,Horizon 1,0,842,horizon,#f78166,true
+p1,Horizon 1,1,846,horizon,#f78166,true</code></pre>
+        <p>Grid CSV contains numeric values only. Row y corresponds to relative time y × effective sample interval; column x is working trace x. Use the original SEG-Y geometry and trace/sample stride to reconstruct acquisition coordinates externally. Both numeric exports represent the signal-processing pipeline (including active gain, brightness/contrast and clipping), not RGB colours or attribute values.</p>
+        <div class="callout warn"><div class="c-body"><div class="c-ttl">Derived SEG-Y is not amplitude-preserving</div><p>The export does not retain original trace headers, coordinates, acquisition geometry, absolute amplitudes or recording delay. Do not use it as an archival master or for amplitude-preserving inversion. Use Export View to include current interpretation overlays; Publication PNG is a raster display, not a vector figure.</p></div></div>
       </div>
 
       <!-- TUTORIAL 1 -->
@@ -1384,11 +1408,11 @@
         <div class="steps">
           <div class="step"><div class="step-n">1</div><div class="step-b">
             <h4>Enable Frequency Decomposition RGB</h4>
-            <p>Enable the <strong>Frequency Decomposition (RGB)</strong> display. Set the Low/Mid split to 20 Hz and the Mid/High split to 50 Hz (appropriate for a land section with a dominant frequency of 30 to 45 Hz). In the RGB display, the shallow chaotic zone will typically appear strongly red if dominated by ground roll (very low frequency) or strongly blue if dominated by high-frequency random noise.</p>
+            <p>Enable <strong>FFT spectral RGB</strong>. Set Blue / green split to 20 Hz and Green / red split to 50 Hz (appropriate for a land section with a dominant frequency of 30 to 45 Hz). In the RGB display, the shallow chaotic zone will typically appear strongly red if dominated by ground roll (very low frequency) or strongly blue if dominated by high-frequency random noise.</p>
           </div></div>
           <div class="step"><div class="step-n">2</div><div class="step-b">
             <h4>Identify the noise character</h4>
-            <p>A strongly red shallow section confirms residual ground roll — slow, high-amplitude surface waves with frequencies below 20 Hz that survived the velocity filter applied during processing. A balanced green-dominant display in the shallow zone indicates that the chaotic reflectors are genuine (fractured basement, paleosols, or complex near-surface geology). A blue-tinted deep section indicates high-frequency random electronic or wind noise.</p>
+            <p>A blue-dominated shallow zone may indicate low-frequency energy such as residual ground roll, but is not conclusive. Inspect reflector slope, continuity and the frequency spectrum to distinguish coherent noise from genuine reflections.</p>
           </div></div>
           <div class="step"><div class="step-n">3</div><div class="step-b">
             <h4>Use the Noise Highlight Mode to locate noise zones</h4>
@@ -1396,11 +1420,11 @@
           </div></div>
           <div class="step"><div class="step-n">4</div><div class="step-b">
             <h4>Apply targeted enhancement</h4>
-            <p>For a section with residual ground roll (red-dominated shallow zone), the along-dip smoothing (SOF) is the most effective filter because it targets incoherent cross-dip noise while preserving the steeply-dipping ground-roll events for visual identification. For high-frequency random noise in the deep section, the median filter with a 5 px kernel is more appropriate.</p>
+            <p>For suspected steep coherent noise, trial the F-K fan conservatively. Compare genuine steep reflections before and after each change. For incoherent speckle, test median or along-dip smoothing instead.</p>
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
             <h4>Compare before and after and export the Noise Map</h4>
-            <p>Press <code>C</code> to compare the raw and enhanced sections side by side. Disable the frequency decomposition and re-enable it on the enhanced section to confirm that the noise-associated frequency channel (red or blue) is reduced. Click <strong>Export Noise Map</strong> to save the RGB frequency decomposition for inclusion in the data quality report. Then click <strong>Export recipe</strong> to archive the enhancement settings for consistent application to other lines in the same survey.</p>
+            <p>Press <code>C</code> to compare the raw and enhanced sections side by side. Disable the frequency decomposition and re-enable it on the enhanced section to confirm that the frequency band associated with the suspected noise is reduced. Click <strong>Export Noise Map</strong> to save the diagnostics SNR map; use Export Enhanced for the RGB display. Then click <strong>Export recipe</strong> to archive the enhancement settings for consistent application to other lines in the same survey.</p>
           </div></div>
         </div>
 
@@ -1453,7 +1477,7 @@
           </div></div>
           <div class="step"><div class="step-n">5</div><div class="step-b">
             <h4>Verify picks and export the interpretation package</h4>
-            <p>Review the Pick Manager to confirm that all five features are listed with expected point counts. Click <strong>Export Picks as CSV</strong> and verify that the Type column contains the correct horizon and fault labels and that TWT values are within the expected ranges from the table above. Then click <strong>Export interpretation package</strong> to bundle the picks CSV, recipe, enhanced image, and any other session outputs into a single archive. Import the horizon TWT values into SeisDepth as layer boundary Top TWT values to perform depth conversion of the structural closure.</p>
+            <p>Review the Pick Manager to confirm that all five features are listed with expected point counts. Click <strong>Export Picks as CSV</strong> and verify that the pick_type column contains the correct horizon and fault labels and that TWT values are within the expected ranges from the table above. Then click <strong>Export interpretation package</strong> to save settings, interpretation and QC metadata in JSON. Export the image and CSV separately. Import the horizon TWT values into SeisDepth as layer boundary Top TWT values to perform depth conversion of the structural closure.</p>
           </div></div>
         </div>
 
@@ -1467,6 +1491,11 @@
       </div>
 
       <!-- KEYBOARD SHORTCUTS -->
+      <div class="sec" id="tut4">
+        <h2 class="sec-h">Tutorial 4 — Spectral Quality Control</h2>
+        <p>Start with the built-in demo or a 2D stacked line. The objective is to compare frequency content and coherent slope filtering, not to maximise apparent sharpness.</p>
+        <ol><li>Open Spectrum and record the effective Nyquist frequency and raw spectral peak. Inspect the raw section with no optional filters.</li><li>Choose a band based on the observed spectrum; 5–80 Hz is only a starting example if Nyquist permits. Apply band-pass, compare the curves and inspect the section.</li><li>Turn on the F-K fan. Begin at a permissive slope threshold and reduce it incrementally only if steep noise remains. Preserve meaningful dipping events.</li><li>Try FFT RGB at frequency boundaries appropriate to the data. Toggle it off before evaluating conventional amplitude or fault-candidate views.</li><li>Save the full recipe, publication PNG, pick CSV if applicable and derived numeric outputs separately. Document the effective sampling, trace stride, and uncertainty. Keep the unaltered source file.</li></ol>
+      </div>
       <div class="sec" id="shortcuts">
         <h2 class="sec-h">Keyboard Shortcuts</h2>
         <div class="tbl-wrap">
@@ -1504,14 +1533,15 @@
             <thead><tr><th>Limitation</th><th>Impact</th><th>Current workaround</th></tr></thead>
             <tbody>
               <tr><td>2D only</td><td>No 3D volume support</td><td>Load individual 2D lines sequentially for multi-line surveys</td></tr>
-              <tr><td>Display-level enhancement only</td><td>Filters do not alter the underlying SEG-Y data</td><td>Use Export Enhanced to capture the processed display; apply true processing in seismic software</td></tr>
+              <tr><td>Normalised working grid</td><td>Relative amplitudes; decimation may alias; original geometry is not retained in derived exports</td><td>Retain original SEG-Y and use validated external processing for quantitative analysis</td></tr>
+              <tr><td>350 MiB file limit / 4096-axis grid cap</td><td>Large data are decimated and may still exhaust device memory</td><td>Crop externally with anti-alias filtering when appropriate</td></tr>
               <tr><td>No multiple suppression</td><td>Water-bottom multiples and interbed multiples remain</td><td>Identify and label multiples during interpretation to avoid mistaking them for genuine reflectors</td></tr>
               <tr><td>No velocity analysis</td><td>Cannot perform NMO correction or stacking</td><td>Load already-stacked profiles; use SeisDepth for depth conversion of picked horizons</td></tr>
               <tr><td>No SEG-Y header editing</td><td>Cannot fix non-standard trace headers in-browser</td><td>Pre-process the file in a Python / ObsPy workflow to reassign header bytes before loading</td></tr>
               <tr><td>Single line per session</td><td>Cannot compare two SEG-Y files simultaneously</td><td>Open two browser tabs with separate sessions and switch between them</td></tr>
-              <tr><td>No selective pick deletion</td><td>Individual pick segments cannot be deleted; only Clear All Picks is available</td><td>Use Undo to step back to before an unwanted pick was added; or export, edit the CSV, and reimport via the interpretation package</td></tr>
+              <tr><td>No individual point editing</td><td>Delete or retrack a complete pick; no package import</td><td>Review picks manually and export validated coordinates</td></tr>
               <tr><td>Session-only storage</td><td>Picks, markers, and history are lost on page reload</td><td>Use Export interpretation package at the end of each session to capture all outputs before closing the browser</td></tr>
-              <tr><td>PNG export only</td><td>No vector or TIFF export</td><td>For publication-quality figures, load the PNG into a vector graphics tool for annotation</td></tr>
+              <tr><td>Raster figure export</td><td>PNG; no vector or TIFF export</td><td>For publication-quality figures, load the PNG into a vector graphics tool for annotation</td></tr>
             </tbody>
           </table>
         </div>
@@ -1521,12 +1551,13 @@
           <table>
             <thead><tr><th>Feature</th><th>Status</th><th>Description</th></tr></thead>
             <tbody>
-              <tr><td>Horizon auto-tracking</td><td><span class="badge b-gold">Planned</span></td><td>Semi-automatic reflector tracking from a seed point along the strongest local amplitude</td></tr>
-              <tr><td>Selective pick deletion</td><td><span class="badge b-gold">Planned</span></td><td>Delete individual pick segments or points from the Pick Manager without clearing all picks</td></tr>
-              <tr><td>Multiple horizon sets</td><td><span class="badge b-gold">Planned</span></td><td>Named, independently-toggled horizon sets with colour management panel</td></tr>
-              <tr><td>Marker CSV export</td><td><span class="badge b-gold">Planned</span></td><td>Include named markers in the interpretation package export as a separate CSV file</td></tr>
+              <tr><td>Seeded horizon tracking</td><td><span class="badge b-teal">Available</span></td><td>Local adjacent-trace correlation; manual QC required</td></tr>
+              <tr><td>F-K, temporal band-pass, FFT RGB and fault candidates</td><td><span class="badge b-teal">Available</span></td><td>Exploratory analysis on the working grid</td></tr>
+              <tr><td>Selective pick deletion</td><td><span class="badge b-teal">Available</span></td><td>Delete whole picks in Pick Manager; per-point editing remains unavailable</td></tr>
+              <tr><td>Named and independently visible picks</td><td><span class="badge b-teal">Available</span></td><td>Rename and toggle visibility in Pick Manager</td></tr>
+              <tr><td>Marker CSV export</td><td><span class="badge b-gold">Not available</span></td><td>Include named markers in the interpretation package export as a separate CSV file</td></tr>
               <tr><td>SEG-Y trace header inspector</td><td><span class="badge b-gold">Planned</span></td><td>View and validate per-trace header byte values to diagnose non-standard SEG-Y files</td></tr>
-              <tr><td>Amplitude spectrum display</td><td><span class="badge b-gold">Planned</span></td><td>Real-time power spectrum of selected trace or zone for frequency content analysis</td></tr>
+              <tr><td>Interactive temporal PSD</td><td><span class="badge b-teal">Available</span></td><td>Average of sampled traces; raw and processed comparison</td></tr>
               <tr><td>TIFF / SVG export</td><td><span class="badge b-navy">Roadmap</span></td><td>High-resolution vector-capable export for publication figures</td></tr>
               <tr><td>Dip scanning attribute</td><td><span class="badge b-navy">Roadmap</span></td><td>Local dip angle and azimuth attribute for improved structural interpretation</td></tr>
               <tr><td>SeisDepth direct integration</td><td><span class="badge b-navy">Roadmap</span></td><td>One-click export of picked horizon TWT values directly into a SeisDepth velocity model</td></tr>
@@ -1622,7 +1653,7 @@
 
         <div class="gl-item">
           <div class="gl-term">Interpretation Package</div>
-          <div class="gl-def">A bundled archive exported from SeismicEnhance that contains all session outputs: the enhanced seismic image (PNG), the picks CSV, the recipe JSON, the noise map, and the amplitude grid CSV. The interpretation package is the recommended format for archiving a completed session or sharing results with collaborators, as it ensures all outputs remain associated with the processing settings that produced them.</div>
+          <div class="gl-def">A JSON record of filename, settings, picks, markers, metadata, QA and timestamp. Save the original SEG-Y and each image or numeric export separately; the package does not embed those files.</div>
         </div>
 
         <div class="gl-item">
@@ -1811,7 +1842,7 @@
       document.querySelectorAll('#copy-year, .copy-yr').forEach(el => el.textContent = yr);
 
       // Render KaTeX
-      renderMathInElement(document.body, {
+      if (typeof renderMathInElement === "function") renderMathInElement(document.body, {
         delimiters: [
           { left: "$$", right: "$$", display: true },
           { left: "\\(", right: "\\)", display: false }
