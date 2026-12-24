@@ -70,6 +70,7 @@ function decodeTextHeader(view: DataView): string {
 }
 
 export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyResult {
+  if (buffer.byteLength < 3840) throw new Error("SEG-Y is shorter than its file and trace headers.");
   const view = new DataView(buffer);
   // Binary file header is bytes 3200..3599
   const BIN = 3200;
@@ -77,6 +78,7 @@ export function parseSegy(buffer: ArrayBuffer, opts: ParseOptions = {}): SegyRes
   let samples = view.getUint16(BIN + 20, false);
   const format = view.getUint16(BIN + 24, false) || 1;
 
+  if (![1,2,3,5,8].includes(format)) throw new Error("Unsupported SEG-Y sample format: " + format);
   const bytesPerSample = format === 3 ? 2 : format === 8 ? 1 : 4;
 
   // If header sample count is missing, infer from first trace header

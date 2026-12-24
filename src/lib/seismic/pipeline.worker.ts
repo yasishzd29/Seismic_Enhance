@@ -1,29 +1,35 @@
-import { runPipeline } from "./pipeline";
-import type { Grid } from "./processing";
+import { processSignal, renderSignal } from "./pipeline";
+import { computeStats, type Grid } from "./processing";
+import { temporalSpectrum } from "./spectral";
 import type { Settings } from "../../components/seismic/settings";
-
-interface PipelineRequest {
-  id: number;
-  grid: { data: ArrayBuffer; width: number; height: number };
-  settings: Settings;
-}
-
-self.onmessage = (event: MessageEvent<PipelineRequest>) => {
-  const { id, grid, settings } = event.data;
-  const workingGrid: Grid = {
-    data: new Float32Array(grid.data),
-    width: grid.width,
-    height: grid.height,
-  };
-
-  const out = runPipeline(workingGrid, settings);
-  (self as unknown as Worker).postMessage(
-    {
-      id,
-      width: out.width,
-      height: out.height,
-      data: out.data.buffer,
-    },
-    [out.data.buffer],
-  );
+let original: Grid | null = null;
+let ms = 1;
+self.onmessage = (
+  event: MessageEvent<
+    | { type: "dataset"; grid: Grid; ms: number }
+    | { type: "process"; id: number; settings: Settings }
+  >,
+) => {
+  const request = event.data;
+  if (request.type === "dataset") {
+    original = request.grid;
+    ms = request.ms;
+    return;
+  }
+  try {
+    if (!original) throw new Error("No working grid");
+    const signal = processSignal(original, request.settings, ms);
+    const image = renderSignal(signal, request.settings, ms);
+    const stats = computeStats(signal);
+    const spectrum = temporalSpectrum(signal, ms);
+    (self as unknown as Worker).postMessage({ id: request.id, image, signal, stats, spectrum }, [
+      image.data.buffer,
+      signal.data.buffer,
+    ]);
+  } catch (error) {
+    self.postMessage({
+      id: request.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 };

@@ -14,14 +14,14 @@ export function Section({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div>
-      <h2
+      <button type="button" aria-expanded={open}
         className="sw-section-header"
         style={accent ? { margin: 0, color: "var(--sw-accent)" } : { margin: 0 }}
         onClick={() => setOpen((o) => !o)}
       >
         <span>{title}</span>
         <span>{open ? "−" : "+"}</span>
-      </h2>
+      </button>
       {open && <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>}
     </div>
   );

@@ -19,9 +19,9 @@ export default {
         "Gain (AGC, amplitude clipping, brightness, contrast)",
         "Noise diagnostics (noise highlight, incoherent-noise map, frequency decomposition, envelope)",
         "Enhancement filters (median, dip/structure-oriented smoothing, unsharp sharpening)",
-        "Seismic attributes",
-        "Interpretation (horizon and fault picking, CSV export)",
-        "Export (view PNG, enhanced PNG, noise map PNG)",
+        "Seismic attributes, temporal PSD and F-K dip-fan filtering",
+        "Interpretation (manual picking, seeded horizon tracking, fault candidate discontinuity map)",
+        "Export (view and publication PNG, numeric working-grid CSV, derived normalized SEG-Y)",
       ],
       documentationUrl: "/documentation.html",
     };

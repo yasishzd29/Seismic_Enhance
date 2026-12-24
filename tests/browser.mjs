@@ -33,6 +33,7 @@ try {
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Load demo", exact: true }).click();
   await page.getByText("demo-synthetic.sgy", { exact: true }).first().waitFor();
+  await page.getByText("Exports ▾",{exact:true}).click();
   const exportButton = page.getByRole("button", { name: "Export Enhanced", exact: true });
   await page.waitForFunction(() => [...document.querySelectorAll("button")].some(b=>b.textContent === "Export Enhanced" && !b.disabled));
   const agc = page.getByRole("switch", { name: "AGC (Auto Gain)", exact: true });
@@ -44,6 +45,33 @@ try {
   assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   assert.ok(png.length > 1000);
   console.log("PASS demo, AGC, PNG export");
+  await page.getByText("Exports ▾",{exact:true}).click();
+  await page.getByRole("button",{name:"Spectrum",exact:true}).click();
+  await page.getByRole("img",{name:"Power spectral density against temporal frequency in hertz"}).waitFor();
+  await page.getByLabel("Spectrum zoom").selectOption("2");
+  await page.getByRole("button",{name:"Close spectrum"}).click();
+  const cv=page.getByRole("img",{name:/Seismic section display/});
+  const rect=await cv.boundingBox();const scale=Math.min(rect.width/640,rect.height/420)*.95;
+  await page.mouse.move(rect.x+(rect.width-640*scale)/2+300*scale,rect.y+(rect.height-420*scale)/2+84*scale);
+  await page.getByRole("button",{name:"Set horizon seed at last cursor"}).click();
+  await page.getByRole("button",{name:"Track horizon from seed"}).click();
+  await page.locator("input").filter({hasText:""}).count();
+  await page.waitForFunction(()=>[...document.querySelectorAll("input")].some(i=>i.value==="Tracked horizon 1"));
+
+  await page.getByRole("switch",{name:"F-K dip fan filter"}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="F-K dip fan filter"]')?.getAttribute("aria-checked")==="true");
+  await page.getByRole("switch",{name:"Temporal band-pass"}).click();
+  await page.getByRole("switch",{name:"Fault candidate map"}).click();
+  await page.getByText("Exports ▾",{exact:true}).click();
+  const segyButton=page.getByRole("button",{name:"Derived SEG-Y",exact:true});
+  await segyButton.waitFor();
+  await page.waitForFunction(()=>[...document.querySelectorAll("button")].some(b=>b.textContent.includes("Derived SEG-Y")&&!b.disabled));
+  const [segy]=await Promise.all([page.waitForEvent("download"),segyButton.click()]);
+  const der=await readFile(await segy.path());assert.equal(der.readUInt16BE(3224),5);assert.equal(der.readUInt16BE(3216),2000);
+  const [figure]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Publication PNG"}).click()]);
+  assert.equal((await readFile(await figure.path())).subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  console.log("PASS spectrum zoom, F-K, band-pass, discontinuity view, derived SEG-Y and figure export");
+
 
   const traces = 16, samples = 32, traceSize = 240 + 4 * samples;
   const bytes = Buffer.alloc(3600 + traces * traceSize);

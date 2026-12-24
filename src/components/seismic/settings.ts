@@ -35,6 +35,15 @@ export interface Settings {
   bandLowMid: number;
   bandMidHigh: number;
   envelope: boolean;
+  // sampling-aware spectral tools
+  fkOn: boolean;
+  fkMaxSlope: number;
+  fkTransition: number;
+  bandpassOn: boolean;
+  bandpassLow: number;
+  bandpassHigh: number;
+  spectralRgb: boolean;
+  faultCandidate: boolean;
   // enhancement
   medianOn: boolean;
   medianSize: number;
@@ -82,6 +91,14 @@ export const DEFAULT_SETTINGS: Settings = {
   bandLowMid: 25,
   bandMidHigh: 60,
   envelope: false,
+  fkOn: false,
+  fkMaxSlope: 8,
+  fkTransition: 4,
+  bandpassOn: false,
+  bandpassLow: 5,
+  bandpassHigh: 80,
+  spectralRgb: false,
+  faultCandidate: false,
   medianOn: false,
   medianSize: 3,
   medianDir: "both",
@@ -97,6 +114,10 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const FILTER_KEYS: (keyof Settings)[] = [
+  "fkOn",
+  "bandpassOn",
+  "spectralRgb",
+  "faultCandidate",
   "agc",
   "clipPct",
   "brightness",

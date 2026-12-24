@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Grid } from "../../lib/seismic/processing";
 import type { Marker, Pick, Settings } from "./settings";
 
@@ -51,6 +51,25 @@ export function SeismicCanvas({
   const eraseRef = useRef<{ active: boolean; lastX: number; lastY: number } | null>(null);
   const [, force] = useState(0);
 
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!wrapRef.current) return;
+    const obs = new ResizeObserver(([entry]) =>
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
+    );
+    obs.observe(wrapRef.current);
+    return () => obs.disconnect();
+  }, []);
+  const makeBitmap = (image: ImageData | null) => {
+    if (!image) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    canvas.getContext("2d")!.putImageData(image, 0, 0);
+    return canvas;
+  };
+  const renderedBitmap = useMemo(() => makeBitmap(processed), [processed]);
+  const rawBitmap = useMemo(() => makeBitmap(original), [original]);
   const sx = vp.base * settings.horizontalScale;
   const sy = vp.base * settings.verticalScale;
 
@@ -66,7 +85,7 @@ export function SeismicCanvas({
       base: scale,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processed?.width, processed?.height, resetViewSignal]);
+  }, [processed?.width, processed?.height, resetViewSignal, size.width, size.height]);
 
   // draw
   useEffect(() => {
@@ -85,12 +104,8 @@ export function SeismicCanvas({
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#0d1117";
     ctx.fillRect(0, 0, W, H);
-    if (!processed) return;
-
-    const off = document.createElement("canvas");
-    off.width = processed.width;
-    off.height = processed.height;
-    off.getContext("2d")!.putImageData(processed, 0, 0);
+    if (!processed || !renderedBitmap) return;
+    const off = renderedBitmap;
 
     const flip = settings.flipHorizontal;
     const imgW = processed.width;
@@ -107,11 +122,8 @@ export function SeismicCanvas({
     };
 
     ctx.imageSmoothingEnabled = false;
-    if (settings.compare && original) {
-      const offO = document.createElement("canvas");
-      offO.width = original.width;
-      offO.height = original.height;
-      offO.getContext("2d")!.putImageData(original, 0, 0);
+    if (settings.compare && original && rawBitmap) {
+      const offO = rawBitmap;
       const midX = W / 2;
       ctx.save();
       ctx.beginPath();
@@ -417,7 +429,22 @@ export function SeismicCanvas({
         ctx.fillText(unitLabel, imgLeft + 3, Math.max(24, imgTop - 18));
       }
     }
-  }, [processed, original, vp, sx, sy, settings, picks, markers, canvasRef, msPerSample]);
+  }, [
+    processed,
+    original,
+    vp,
+    sx,
+    sy,
+    settings,
+    picks,
+    markers,
+    canvasRef,
+    msPerSample,
+    renderedBitmap,
+    rawBitmap,
+    size.width,
+    size.height,
+  ]);
 
   const imgCoords = (clientX: number, clientY: number) => {
     const rect = wrapRef.current!.getBoundingClientRect();
