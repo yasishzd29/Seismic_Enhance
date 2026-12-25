@@ -18,7 +18,7 @@ const KEYWORDS: Record<string, string> = {
   "Noise visibility": "noise highlight smoothing kernel overlay opacity incoherent amplifier amplify factor legacy decomposition rgb low mid high split trace envelope",
   "Enhancement": "median filter kernel size horizontal vertical along-dip smoothing sof strength reflector sharpening radius amount reset filters noise attenuation denoise",
   "Spectral processing": "f-k fk dip fan filter filtering max retained slope transition temporal band-pass bandpass low cut high cut fft spectral rgb decomposition frequency spectrum blue green red split",
-  "Seismic Attributes": "attribute colormap window rms similarity",
+  "Seismic Attributes": "attribute colormap window rms similarity instantaneous amplitude phase frequency cosine sweetness coherence",
   "Assisted interpretation": "fault candidate map automatic horizon tracking track seed cursor discontinuity",
   "Interpretation overlays": "horizon picks fault picks pick color clear all export picks csv",
   "Pick manager": "rename pick visible hidden delete",
@@ -54,7 +54,7 @@ function readPreferences(hasData: boolean): Preferences {
 function toggle(values: string[], name: string, open: boolean) {
   return open ? [...new Set([...values, name])] : values.filter(value => value !== name);
 }
-const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalize = (value: string) => value.toLowerCase().replace(/\bf[\s-]+k\b/g, "fk").replace(/[^a-z0-9]+/g, " ").trim();
 
 export function ControlPanelLayout({ children, hasData, onClose }: {
   children: ReactNode; hasData: boolean; onClose: () => void;
@@ -80,7 +80,7 @@ export function ControlPanelLayout({ children, hasData, onClose }: {
   ));
   const query = normalize(search);
   const matches = (title: string, group: string) => !query ||
-    query.split(" ").every(word => normalize(title + " " + group + " " + (KEYWORDS[title] || "")).includes(word));
+    query.split(" ").every(word => normalize(title + " " + group + " " + (KEYWORDS[title] || "")).split(" ").some(term => term.startsWith(word)));
   const count = GROUPS.reduce((n, group) => n + group.sections.filter(title => matches(title, group.title)).length, 0);
   const resize = (width: number) => setPrefs(old => ({ ...old, width: clamp(width) }));
 
