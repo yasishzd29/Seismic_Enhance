@@ -183,7 +183,7 @@ export function RightPanel({
 
           <div>
             <div className="sw-label">
-              <span>Amplitude Spectrum</span>
+              <span>Legacy spatial spectrum</span>
               <span className="sw-mono">dB</span>
             </div>
             <canvas
@@ -231,7 +231,7 @@ export function RightPanel({
           {stats && processedStats && (
             <div>
               <div className="sw-label">
-                <span>QA Delta (Processed - Raw)</span>
+                <span>QA Delta (Signal - Raw)</span>
               </div>
               <table className="sw-stat-table">
                 <tbody>

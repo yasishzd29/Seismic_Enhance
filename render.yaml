@@ -1,0 +1,18 @@
+# Isolated staging only. Do not add a custom domain to this service.
+services:
+  - type: web
+    name: seismicenhance-independent-staging
+    runtime: node
+    repo: https://github.com/yasishzd29/Seismic_Enhance
+    branch: feature/spectral-interpretation-workstation
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: "off"
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: SEISMICENHANCE_STAGING
+        value: "true"

@@ -2,12 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   computeStats,
   gridToImageData,
-  imageToGrid,
   type Grid,
   type TraceStats,
 } from "../../lib/seismic/processing";
 import { createDemoSegyDataset } from "../../lib/seismic/demo";
-import { parseSegy, type SegyMetadata } from "../../lib/seismic/segy";
+import { type SegyMetadata } from "../../lib/seismic/segy";
+import { temporalSpectrum, type Spectrum } from "../../lib/seismic/spectral";
+import { trackHorizon } from "../../lib/seismic/interpretation";
+import { encodeDerivedSegy } from "../../lib/seismic/export";
+import { SpectrumPanel } from "./SpectrumPanel";
+import {
+  Activity,
+  AudioWaveform,
+  Download,
+  FolderOpen,
+  Layers,
+  ScanLine,
+  SlidersHorizontal,
+} from "lucide-react";
 import { HelpModal } from "./HelpModal";
 import { LeftPanel } from "./LeftPanel";
 import { QuickTourModal } from "./QuickTourModal";
@@ -17,7 +29,6 @@ import { ShortcutModal } from "./ShortcutModal";
 import {
   DEFAULT_HOTKEYS,
   DEFAULT_SETTINGS,
-  FILTER_KEYS,
   type Hotkeys,
   type Marker,
   type Pick,
@@ -68,6 +79,10 @@ function normalizeMarkers(markers: Marker[]): Marker[] {
 
 function recipeSummaryFromSettings(s: Settings): string[] {
   const out: string[] = [];
+  if (s.fkOn) out.push(`F-K (≤${s.fkMaxSlope} ms/trace)`);
+  if (s.bandpassOn) out.push(`Band-pass (${s.bandpassLow}–${s.bandpassHigh} Hz)`);
+  if (s.spectralRgb) out.push("FFT spectral RGB");
+  if (s.faultCandidate) out.push("Discontinuity display");
   if (s.agc) out.push(`AGC(${s.agcWindow})`);
   if (s.medianOn) out.push(`Median(${s.medianSize},${s.medianDir})`);
   if (s.dipOn) out.push(`Dip(${s.dipStrength})`);
@@ -110,12 +125,26 @@ export function SeismicWorkstation() {
   const [original, setOriginal] = useState<Grid | null>(null);
   const [originalImg, setOriginalImg] = useState<ImageData | null>(null);
   const [processed, setProcessed] = useState<ImageData | null>(null);
+  const [signal, setSignal] = useState<Grid | null>(null);
+  const [rawSpectrum, setRawSpectrum] = useState<Spectrum | null>(null);
+  const [filteredSpectrum, setFilteredSpectrum] = useState<Spectrum | null>(null);
+  const [spectrumOpen, setSpectrumOpen] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(true);
+  const [showControls, setShowControls] = useState(true);
+  useEffect(() => {
+    if (window.innerWidth < 900) setShowDiagnostics(false);
+    if (window.innerWidth < 640) setShowControls(false);
+  }, []);
+  const [analysisSeed, setAnalysisSeed] = useState<{ trace: number; time: number } | null>(null);
+  const lastCursor = useRef<{ trace: number; time: number } | null>(null);
+  const parserRef = useRef<Worker | null>(null);
   const [stats, setStats] = useState<TraceStats | null>(null);
   const [processedStats, setProcessedStats] = useState<TraceStats | null>(null);
   const [metadata, setMetadata] = useState<SegyMetadata | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [loading, setLoading] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [loadMsg, setLoadMsg] = useState("");
   const [pipelinePhase, setPipelinePhase] = useState("Idle");
@@ -134,7 +163,9 @@ export function SeismicWorkstation() {
   const [future, setFuture] = useState<WorkstationSnapshot[]>([]);
 
   const suppressHistoryRef = useRef(false);
-  const cacheRef = useRef(new Map<string, ImageData>());
+  const cacheRef = useRef(
+    new Map<string, { image: ImageData; signal: Grid; stats: TraceStats; spectrum: Spectrum }>(),
+  );
   const datasetVersionRef = useRef(0);
   const requestRef = useRef(0);
   const workerRef = useRef<Worker | null>(null);
@@ -155,7 +186,7 @@ export function SeismicWorkstation() {
 
   const applySnapshot = useCallback((state: WorkstationSnapshot) => {
     suppressHistoryRef.current = true;
-    setSettings(state.settings);
+    setSettings({ ...DEFAULT_SETTINGS, ...state.settings });
     setPicks(normalizePicks(state.picks));
     setMarkers(normalizeMarkers(state.markers));
     setHotkeys({ ...DEFAULT_HOTKEYS, ...state.hotkeys });
@@ -247,6 +278,7 @@ export function SeismicWorkstation() {
     return () => {
       worker.terminate();
       workerRef.current = null;
+      parserRef.current?.terminate();
     };
   }, []);
 
@@ -269,16 +301,27 @@ export function SeismicWorkstation() {
       traces: number;
       samples: number;
       metadata: SegyMetadata;
+      image?: ImageData;
+      stats?: TraceStats;
+      spectrum?: Spectrum;
     }) => {
       suppressHistoryRef.current = true;
       setFileName(payload.fileName);
       setMsPerSample(payload.msPerSample);
       setMetadata(payload.metadata);
       setOriginal(payload.grid);
+      setSignal(null);
+      setProcessed(null);
+      setProcessing(true);
+      setFilteredSpectrum(null);
+      lastCursor.current = null;
+      setAnalysisSeed(null);
+      setRawSpectrum(payload.spectrum ?? temporalSpectrum(payload.grid, payload.msPerSample));
       setOriginalImg(
-        gridToImageData(payload.grid, { mode: "grey", colormap: "Greys", reverse: false }),
+        payload.image ??
+          gridToImageData(payload.grid, { mode: "grey", colormap: "Greys", reverse: false }),
       );
-      setStats(computeStats(payload.grid));
+      setStats(payload.stats ?? computeStats(payload.grid));
       setProcessedStats(null);
       setPicks([]);
       setMarkers([]);
@@ -303,38 +346,51 @@ export function SeismicWorkstation() {
       setProgress(0);
       setPipelinePhase("Parse");
       setLoadMsg("Parsing SEG-Y…");
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = parseSegy(reader.result as ArrayBuffer, {
-            maxDim: 4096,
-            onProgress: (pct) => setProgress(Math.min(80, pct)),
-          });
-          setProgress(82);
-          setLoadMsg("Preparing section…");
-          loadDataset({
-            fileName: file.name,
-            grid: parsed.grid,
-            msPerSample: parsed.msPerSample,
-            traces: parsed.traces,
-            samples: parsed.samples,
-            metadata: parsed.metadata,
-          });
-          setLoadMsg("SEG-Y loaded");
-        } catch (err) {
-          setErrorMsg(`Failed to read SEG-Y file: ${(err as Error).message}`);
-        } finally {
-          setLoading(false);
-          setProgress(0);
-          setTimeout(() => setLoadMsg(""), 2500);
-        }
+      parserRef.current?.terminate();
+      const worker = new Worker(new URL("../../lib/seismic/parse.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      parserRef.current = worker;
+      const finish = () => {
+        worker.terminate();
+        if (parserRef.current === worker) parserRef.current = null;
+        setLoading(false);
+        setProgress(0);
+        setLoadMsg("");
       };
-      reader.readAsArrayBuffer(file);
+      worker.onmessage = (event) => {
+        if (parserRef.current !== worker) return;
+        const { parsed, pct, error, image, stats, spectrum } = event.data;
+        if (pct !== undefined) {
+          setProgress(Math.min(pct, 90));
+          return;
+        }
+        if (error) setErrorMsg("Failed to read SEG-Y file: " + error);
+        else if (parsed) loadDataset({ ...parsed, fileName: file.name, image, stats, spectrum });
+        finish();
+      };
+      worker.onerror = () => {
+        setErrorMsg("SEG-Y worker could not complete the import.");
+        finish();
+      };
+      file
+        .arrayBuffer()
+        .then((buffer) => {
+          if (parserRef.current === worker) worker.postMessage(buffer, [buffer]);
+        })
+        .catch(() => {
+          if (parserRef.current === worker) {
+            setErrorMsg("Could not read the file.");
+            finish();
+          }
+        });
     },
     [checkSize, loadDataset],
   );
 
   const loadDemo = useCallback(() => {
+    parserRef.current?.terminate();
+    parserRef.current = null;
     setLoading(true);
     setPipelinePhase("Parse");
     setProgress(60);
@@ -360,83 +416,111 @@ export function SeismicWorkstation() {
 
   const recipeSummary = useMemo(() => recipeSummaryFromSettings(settings), [settings]);
 
+  // Keep the source grid in the processing worker; do not copy it for every slider or zoom.
+  useEffect(() => {
+    if (!original || !workerRef.current) return;
+    const data = original.data.slice();
+    workerRef.current.postMessage(
+      { type: "dataset", grid: { ...original, data }, ms: msPerSample },
+      [data.buffer],
+    );
+  }, [original, msPerSample]);
+
+  // Exclude view, axes, and picking settings from computational work.
+  const processingKey = JSON.stringify(
+    Object.fromEntries(
+      Object.entries(settings).filter(
+        ([k]) =>
+          ![
+            "verticalScale",
+            "horizontalScale",
+            "showTwtAxis",
+            "showDistanceAxis",
+            "traceSpacing",
+            "distanceUnit",
+            "showDepthAxis",
+            "velocityMps",
+            "flipHorizontal",
+            "horizonMode",
+            "faultMode",
+            "pickColor",
+            "compare",
+          ].includes(k),
+      ),
+    ),
+  );
   useEffect(() => {
     if (!original) {
       setProcessed(null);
-      setPipelinePhase("Idle");
       return;
     }
-    const cacheKey = `${datasetVersionRef.current}:${JSON.stringify(settings)}`;
-    const cached = cacheRef.current.get(cacheKey);
-    if (cached) {
-      setProcessed(cached);
-      setPipelinePhase("Render (cache hit)");
-      return;
-    }
-
     const worker = workerRef.current;
     if (!worker) return;
-
-    setPipelinePhase("Process");
-    setLoadMsg("Applying filters…");
-    setProgress(90);
-    setLoading(true);
-
-    const requestId = ++requestRef.current;
-    const payload = {
-      id: requestId,
-      grid: {
-        data: original.data.slice().buffer,
-        width: original.width,
-        height: original.height,
-      },
-      settings,
+    const cacheKey = datasetVersionRef.current + ":" + processingKey;
+    const id = ++requestRef.current;
+    const apply = (result: {
+      image: ImageData;
+      signal: Grid;
+      stats: TraceStats;
+      spectrum: Spectrum;
+    }) => {
+      setProcessed(result.image);
+      setSignal(result.signal);
+      setProcessedStats(result.stats);
+      setFilteredSpectrum(result.spectrum);
+      setPipelinePhase("Ready");
+      setProcessing(false);
+      setProgress(0);
+      setLoadMsg("");
     };
-
-    const onMessage = (
-      event: MessageEvent<{ id: number; width: number; height: number; data: ArrayBuffer }>,
-    ) => {
-      if (event.data.id !== requestId) return;
-      const image = new ImageData(
-        new Uint8ClampedArray(event.data.data),
-        event.data.width,
-        event.data.height,
-      );
-      cacheRef.current.set(cacheKey, image);
-      if (cacheRef.current.size > 18) {
-        const oldest = cacheRef.current.keys().next().value;
-        if (oldest) cacheRef.current.delete(oldest);
-      }
-      setPipelinePhase("Render");
-      setProgress(100);
-      setProcessed(image);
-      setLoading(false);
-      setTimeout(() => {
-        setProgress(0);
-        setLoadMsg("");
-      }, 300);
-      worker.removeEventListener("message", onMessage);
-    };
-
-    worker.addEventListener("message", onMessage);
-    worker.postMessage(payload, [payload.grid.data]);
-
-    return () => {
-      worker.removeEventListener("message", onMessage);
-    };
-  }, [original, settings]);
-
-  useEffect(() => {
-    if (!processed) {
-      setProcessedStats(null);
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached) {
+      apply(cached);
       return;
     }
-    try {
-      setProcessedStats(computeStats(imageToGrid(processed)));
-    } catch {
-      setProcessedStats(null);
-    }
-  }, [processed]);
+    setProcessing(true);
+    setPipelinePhase("Processing");
+    setLoadMsg("Applying filters…");
+    setProgress(90);
+    // Keep controls responsive; allow a brief debounce before submitting expensive transforms.
+    const handler = (event: MessageEvent) => {
+      if (event.data.id !== id || requestRef.current !== id) return;
+      if (event.data.error) {
+        setErrorMsg("Processing failed: " + event.data.error);
+        setPipelinePhase("Error");
+        setProcessing(false);
+        setSignal(null);
+        setProcessed(null);
+        setLoadMsg("");
+        setProgress(0);
+        return;
+      }
+      const result = event.data;
+      cacheRef.current.clear();
+      // Retain a single result; the largest supported grid is already memory intensive.
+      cacheRef.current.set(cacheKey, result);
+      apply(result);
+    };
+    const onError = () => {
+      setPipelinePhase("Error");
+      setErrorMsg("Processing worker stopped. Reload the dataset or reduce its size.");
+      setLoadMsg("");
+      setProgress(0);
+      setProcessing(false);
+      setSignal(null);
+      setProcessed(null);
+    };
+    worker.addEventListener("error", onError);
+    worker.addEventListener("message", handler);
+    const timer = setTimeout(() => worker.postMessage({ type: "process", id, settings }), 120);
+    return () => {
+      clearTimeout(timer);
+      worker.removeEventListener("message", handler);
+      worker.removeEventListener("error", onError);
+    };
+    // processingKey contains all signal/render settings.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [original, msPerSample, processingKey]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -515,20 +599,132 @@ export function SeismicWorkstation() {
   }, [processed]);
 
   const exportEnhancedGrid = useCallback(() => {
-    if (!processed) return;
+    if (!signal) return;
     const rows: string[] = [];
-    for (let y = 0; y < processed.height; y++) {
-      const row: string[] = [];
-      for (let x = 0; x < processed.width; x++) {
-        const i = (y * processed.width + x) * 4;
-        const value =
-          (processed.data[i] + processed.data[i + 1] + processed.data[i + 2]) / (255 * 3);
-        row.push(value.toFixed(4));
-      }
-      rows.push(row.join(","));
-    }
+    for (let y = 0; y < signal.height; y++)
+      rows.push(
+        Array.from(signal.data.subarray(y * signal.width, (y + 1) * signal.width), (v) =>
+          v.toPrecision(7),
+        ).join(","),
+      );
     downloadText(rows.join("\n"), "seismic_enhanced_grid.csv", "text/csv");
-  }, [processed]);
+  }, [signal]);
+
+  const exportSegy = useCallback(() => {
+    if (!signal) return;
+    try {
+      const data = encodeDerivedSegy(signal, msPerSample);
+      const url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "seismic_derived_normalized.sgy";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setErrorMsg(String(error));
+    }
+  }, [signal, msPerSample]);
+
+  const exportFigure = useCallback(() => {
+    if (!processed) return;
+    const src = document.createElement("canvas");
+    src.width = processed.width;
+    src.height = processed.height;
+    src.getContext("2d")!.putImageData(processed, 0, 0);
+    const figure = document.createElement("canvas");
+    const w = Math.min(3600, Math.max(1800, processed.width)),
+      h = Math.min(3300, Math.max(900, Math.round((w * processed.height) / processed.width)));
+    figure.width = w + 240;
+    figure.height = h + 240;
+    const c = figure.getContext("2d")!;
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, figure.width, figure.height);
+    c.fillStyle = "#152737";
+    c.font = "bold 35px sans-serif";
+    c.fillText(fileName || "Seismic section", 130, 49, w);
+    c.font = "22px sans-serif";
+    c.fillText(
+      "Processed display · " +
+        (settings.faultCandidate
+          ? "discontinuity"
+          : settings.spectralRgb
+            ? "FFT RGB"
+            : settings.attribute !== "none"
+              ? settings.attribute
+              : settings.colormap),
+      130,
+      89,
+      w,
+    );
+    c.imageSmoothingEnabled = false;
+    c.save();
+    if (settings.flipHorizontal) {
+      c.translate(130 + w, 110);
+      c.scale(-1, 1);
+      c.drawImage(src, 0, 0, w, h);
+    } else c.drawImage(src, 130, 110, w, h);
+    c.restore();
+    c.strokeStyle = "#152737";
+    c.strokeRect(130, 110, w, h);
+    c.font = "20px sans-serif";
+    for (let i = 0; i <= 5; i++) {
+      const y = 110 + (i * h) / 5,
+        x = 130 + (i * w) / 5;
+      c.beginPath();
+      c.moveTo(117, y);
+      c.lineTo(130, y);
+      c.moveTo(x, 110 + h);
+      c.lineTo(x, 122 + h);
+      c.stroke();
+      c.textAlign = "right";
+      c.fillText((((processed.height - 1) * msPerSample * i) / 5000).toFixed(2), 110, y + 7);
+      c.textAlign = "center";
+      c.fillText(
+        String(Math.round((processed.width - 1) * (settings.flipHorizontal ? 1 - i / 5 : i / 5))),
+        x,
+        h + 153,
+      );
+    }
+    c.fillText("Working trace index", 130 + w / 2, h + 187);
+    c.save();
+    c.translate(29, 110 + h / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillText("TWT (s, relative to grid start)", 0, 0);
+    c.restore();
+    c.textAlign = "left";
+    c.font = "18px sans-serif";
+    c.fillText(
+      "Derived normalized working-grid display · " + recipeSummary.join(" · "),
+      130,
+      h + 219,
+      w,
+    );
+    downloadCanvas(figure, "seismic_publication_figure.png");
+  }, [processed, fileName, msPerSample, settings, recipeSummary]);
+
+  const autoTrack = useCallback(() => {
+    if (!original || !analysisSeed) {
+      setErrorMsg("Move across the section and set a tracking seed first.");
+      return;
+    }
+    const points = trackHorizon(original, analysisSeed);
+    if (points.length < 3) {
+      setErrorMsg("Tracking stopped at low correlation. Pick another reflector seed.");
+      return;
+    }
+    updatePicks((p) => [
+      ...p,
+      {
+        id: makeId("tracked"),
+        type: "horizon",
+        name: "Tracked horizon " + (p.length + 1),
+        visible: true,
+        color: settings.pickColor,
+        points,
+      },
+    ]);
+    setErrorMsg("");
+  }, [original, analysisSeed, updatePicks, settings.pickColor]);
 
   const exportNoiseMap = useCallback(() => {
     if (snrCanvasRef.current) downloadCanvas(snrCanvasRef.current, "seismic_snr_map.png");
@@ -587,8 +783,8 @@ export function SeismicWorkstation() {
 
   const recompute = useCallback(() => {
     if (original) setStats(computeStats(original));
-    if (processed) setProcessedStats(computeStats(imageToGrid(processed)));
-  }, [original, processed]);
+    if (signal) setProcessedStats(computeStats(signal));
+  }, [original, signal]);
 
   const lineLength = useMemo(() => {
     if (!original || !settings.showDistanceAxis || settings.traceSpacing <= 0) return null;
@@ -599,7 +795,8 @@ export function SeismicWorkstation() {
   }, [original, settings.showDistanceAxis, settings.traceSpacing, settings.distanceUnit]);
 
   const addMarkerFromReadout = useCallback(() => {
-    if (!readout) {
+    const point = readout ?? lastCursor.current;
+    if (!point) {
       setErrorMsg("Move the cursor over seismic data before adding a marker.");
       return;
     }
@@ -610,8 +807,8 @@ export function SeismicWorkstation() {
         id: makeId("marker"),
         label: `M${prev.length + 1}`,
         color: settings.pickColor,
-        trace: readout.trace,
-        time: readout.time,
+        trace: point.trace,
+        time: point.time,
       },
     ]);
   }, [readout, pushHistory, settings.pickColor]);
@@ -649,6 +846,7 @@ export function SeismicWorkstation() {
   return (
     <div className="sw-root" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <header
+        className="sw-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
@@ -661,12 +859,9 @@ export function SeismicWorkstation() {
         }}
       >
         <h1 style={{ fontWeight: 600, fontSize: 14, letterSpacing: "0.02em", margin: 0 }}>
-          <span style={{ color: "var(--sw-accent)" }}>◢</span> SeismicEnhance
+          <AudioWaveform size={22} className="sw-brand-icon" /> SeismicEnhance
           <span className="sw-sr-only"> — Seismic profile enhancement &amp; interpretation</span>
         </h1>
-        <span style={{ color: "var(--sw-text-dim)", fontWeight: 400, fontSize: 11 }}>
-          Parse · Process · Interpret · Reproduce
-        </span>
         {fileName && (
           <span className="sw-mono" style={{ fontSize: 11, color: "var(--sw-text-dim)" }}>
             {fileName}
@@ -686,47 +881,117 @@ export function SeismicWorkstation() {
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
         />
         <button className="sw-btn sw-btn-accent" onClick={() => fileInputRef.current?.click()}>
-          Upload SEG-Y
+          <FolderOpen size={15} /> Upload SEG-Y
         </button>
         <button className="sw-btn" onClick={loadDemo}>
-          Load demo
+          <Layers size={15} /> Load demo
         </button>
         <button className="sw-btn" onClick={() => setQuickTourOpen(true)}>
           Quick tour
         </button>
-        <button className="sw-btn" onClick={exportView} disabled={!processed}>
-          Export View
+        <button
+          className="sw-btn sw-btn-accent"
+          disabled={!rawSpectrum}
+          onClick={() => setSpectrumOpen((v) => !v)}
+        >
+          <Activity size={15} /> Spectrum
         </button>
-        <button className="sw-btn" onClick={exportEnhanced} disabled={!processed}>
-          Export Enhanced
+        <button
+          className="sw-btn"
+          onClick={() => setShowControls((v) => !v)}
+          aria-pressed={showControls}
+        >
+          <SlidersHorizontal size={15} /> Controls
         </button>
-        <button className="sw-btn" onClick={exportEnhancedGrid} disabled={!processed}>
-          Export Grid CSV
+        <button
+          className="sw-btn"
+          onClick={() => setShowDiagnostics((v) => !v)}
+          aria-pressed={showDiagnostics}
+        >
+          <ScanLine size={15} /> Diagnostics
         </button>
-        <button className="sw-btn" onClick={exportNoiseMap} disabled={!original}>
-          Export Noise Map
-        </button>
+        <details className="sw-menu">
+          <summary className="sw-btn">
+            <Download size={15} /> Exports ▾
+          </summary>
+          <div className="sw-menu-content">
+            <button
+              className="sw-btn"
+              onClick={exportView}
+              disabled={!processed || processing || loading}
+            >
+              Export View
+            </button>
+            <button
+              className="sw-btn"
+              onClick={exportEnhanced}
+              disabled={!processed || processing || loading}
+            >
+              Export Enhanced
+            </button>
+            <button
+              className="sw-btn"
+              onClick={exportEnhancedGrid}
+              disabled={!processed || processing || loading}
+              title="Numeric processed normalized working-grid samples, not display colours"
+            >
+              Export Grid CSV
+            </button>
+            <button
+              className="sw-btn"
+              onClick={exportSegy}
+              disabled={!signal || processing || loading}
+              title="Normalized working grid; not original acquisition data"
+            >
+              <Download size={15} /> Derived SEG-Y
+            </button>
+            <button
+              className="sw-btn"
+              onClick={exportFigure}
+              disabled={!processed || processing || loading}
+            >
+              Publication PNG
+            </button>
+            <button className="sw-btn" onClick={exportNoiseMap} disabled={!original}>
+              Export Noise Map
+            </button>
+          </div>
+        </details>
         <button
           className={`sw-btn sw-btn-accent${settings.compare ? " active" : ""}`}
           onClick={() => set("compare", !settings.compare)}
         >
           Compare
         </button>
-        <button className="sw-btn" onClick={() => setShortcutsOpen(true)}>
-          Shortcuts
-        </button>
-        <button
-          className="sw-btn"
-          onClick={() => window.open("/documentation.html", "_blank", "noopener")}
-        >
-          Docs
-        </button>
-        <a className="sw-btn" href="/blog/how-to-interpret-seismic-data" style={{ textDecoration: "none" }}>
-          Guide
-        </a>
-        <button className="sw-btn" aria-label="Open help" title="Help" onClick={() => setHelp(true)}>
-          ?
-        </button>
+        <details className="sw-menu">
+          <summary className="sw-btn">Help ▾</summary>
+          <div className="sw-menu-content">
+            <button className="sw-btn" onClick={() => setShortcutsOpen(true)}>
+              Shortcuts
+            </button>
+            <button
+              className="sw-btn"
+              onClick={() => window.open("/documentation.html", "_blank", "noopener")}
+            >
+              Docs
+            </button>
+            <a
+              className="sw-btn"
+              href="/blog/how-to-interpret-seismic-data"
+              style={{ textDecoration: "none" }}
+            >
+              Guide
+            </a>
+            <button
+              className="sw-btn"
+              aria-label="Open help"
+              title="Help"
+              onClick={() => setHelp(true)}
+            >
+              Help and shortcuts
+            </button>
+          </div>
+        </details>
       </header>
 
       {recoverySnapshot && !original && (
@@ -812,53 +1077,82 @@ export function SeismicWorkstation() {
         </div>
       )}
 
-      <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 0 }}>
-        <LeftPanel
-          s={settings}
-          set={set}
-          hasData={!!original}
-          picks={picks}
-          markers={markers}
-          onResetFilters={resetFilters}
-          onClearPicks={() => updatePicks(() => [])}
-          onExportPicks={exportPicks}
-          onResetVertical={() => set("verticalScale", 1)}
-          onResetHorizontal={() => set("horizontalScale", 1)}
-          onFitBoth={() => {
-            set("verticalScale", 1);
-            set("horizontalScale", 1);
-            setResetSignal((n) => n + 1);
-          }}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={past.length > 0}
-          canRedo={future.length > 0}
-          onRenamePick={(id, name) =>
-            updatePicks((prev) => prev.map((pick) => (pick.id === id ? { ...pick, name } : pick)))
-          }
-          onTogglePick={(id, visible) =>
-            updatePicks((prev) =>
-              prev.map((pick) => (pick.id === id ? { ...pick, visible } : pick)),
-            )
-          }
-          onDeletePick={(id) => updatePicks((prev) => prev.filter((pick) => pick.id !== id))}
-          onRenameMarker={(id, label) => {
-            pushHistory();
-            setMarkers((prev) =>
-              prev.map((marker) => (marker.id === id ? { ...marker, label } : marker)),
-            );
-          }}
-          onDeleteMarker={(id) => {
-            pushHistory();
-            setMarkers((prev) => prev.filter((marker) => marker.id !== id));
-          }}
-          onAddMarker={addMarkerFromReadout}
-          onExportRecipe={exportRecipe}
-          onImportRecipe={importRecipe}
-          onExportPackage={exportPackage}
-          lineLength={lineLength}
-          recipeSummary={recipeSummary}
-        />
+      {spectrumOpen && rawSpectrum && (
+        <div className="sw-analysis-drawer">
+          <SpectrumPanel
+            raw={rawSpectrum}
+            filtered={filteredSpectrum}
+            bandpassOn={settings.bandpassOn}
+            onToggleBand={() => set("bandpassOn", !settings.bandpassOn)}
+            low={Math.min(settings.bandpassLow, rawSpectrum.nyquist)}
+            high={Math.min(settings.bandpassHigh, rawSpectrum.nyquist)}
+            onBand={(low, high) => {
+              pushHistory();
+              setSettings((s) => ({ ...s, bandpassLow: low, bandpassHigh: high }));
+            }}
+          />
+          <button className="sw-btn sw-close-analysis" onClick={() => setSpectrumOpen(false)}>
+            Close spectrum
+          </button>
+        </div>
+      )}
+      <div className="sw-workspace" style={{ display: "flex", flex: 1, minHeight: 0, gap: 0 }}>
+        {showControls && (
+          <LeftPanel
+            s={settings}
+            set={set}
+            hasData={!!original}
+            onClose={() => setShowControls(false)}
+            picks={picks}
+            markers={markers}
+            onResetFilters={resetFilters}
+            onClearPicks={() => updatePicks(() => [])}
+            onExportPicks={exportPicks}
+            onResetVertical={() => set("verticalScale", 1)}
+            onResetHorizontal={() => set("horizontalScale", 1)}
+            onFitBoth={() => {
+              set("verticalScale", 1);
+              set("horizontalScale", 1);
+              setResetSignal((n) => n + 1);
+            }}
+            onUndo={undo}
+            onRedo={redo}
+            canUndo={past.length > 0}
+            canRedo={future.length > 0}
+            onRenamePick={(id, name) =>
+              updatePicks((prev) => prev.map((pick) => (pick.id === id ? { ...pick, name } : pick)))
+            }
+            onTogglePick={(id, visible) =>
+              updatePicks((prev) =>
+                prev.map((pick) => (pick.id === id ? { ...pick, visible } : pick)),
+              )
+            }
+            onDeletePick={(id) => updatePicks((prev) => prev.filter((pick) => pick.id !== id))}
+            onRenameMarker={(id, label) => {
+              pushHistory();
+              setMarkers((prev) =>
+                prev.map((marker) => (marker.id === id ? { ...marker, label } : marker)),
+              );
+            }}
+            onDeleteMarker={(id) => {
+              pushHistory();
+              setMarkers((prev) => prev.filter((marker) => marker.id !== id));
+            }}
+            onAddMarker={addMarkerFromReadout}
+            onExportRecipe={exportRecipe}
+            onImportRecipe={importRecipe}
+            onExportPackage={exportPackage}
+            lineLength={lineLength}
+            recipeSummary={recipeSummary}
+            nyquist={500 / msPerSample}
+            analysisSeed={analysisSeed}
+            onSetSeed={() => {
+              if (lastCursor.current) setAnalysisSeed(lastCursor.current);
+              else setErrorMsg("Move across the seismic image first.");
+            }}
+            onAutoTrack={autoTrack}
+          />
+        )}
         <main style={{ flex: 1, display: "flex", padding: 8, minWidth: 0 }}>
           <SeismicCanvas
             processed={processed}
@@ -871,20 +1165,25 @@ export function SeismicWorkstation() {
             markers={markers}
             setPicks={updatePicks}
             loading={loading}
-            onReadout={setReadout}
+            onReadout={(r) => {
+              setReadout(r);
+              if (r) lastCursor.current = { trace: r.trace, time: r.time };
+            }}
             resetViewSignal={resetSignal}
             canvasRef={canvasRef}
           />
         </main>
-        <RightPanel
-          grid={original}
-          stats={stats}
-          processedStats={processedStats}
-          metadata={metadata}
-          pipelinePhase={pipelinePhase}
-          onRecompute={recompute}
-          snrCanvasRef={snrCanvasRef}
-        />
+        {showDiagnostics && (
+          <RightPanel
+            grid={original}
+            stats={stats}
+            processedStats={processedStats}
+            metadata={metadata}
+            pipelinePhase={pipelinePhase}
+            onRecompute={recompute}
+            snrCanvasRef={snrCanvasRef}
+          />
+        )}
       </div>
 
       <footer

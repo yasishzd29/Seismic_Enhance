@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { ControlPanelLayout } from "./ControlPanelLayout";
 import { COLORMAP_NAMES } from "../../lib/seismic/colormaps";
 import { ATTRIBUTE_COLORMAP, ATTRIBUTE_LABELS } from "../../lib/seismic/processing";
 import { NumberField, Radio, ScaleField, Section, Select, Slider, Toggle } from "./controls";
@@ -8,6 +9,7 @@ export function LeftPanel({
   s,
   set,
   hasData,
+  onClose,
   picks,
   markers,
   onResetFilters,
@@ -31,10 +33,15 @@ export function LeftPanel({
   onExportPackage,
   lineLength,
   recipeSummary,
+  nyquist,
+  analysisSeed,
+  onSetSeed,
+  onAutoTrack,
 }: {
   s: Settings;
   set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   hasData: boolean;
+  onClose: () => void;
   picks: Pick[];
   markers: Marker[];
   onResetFilters: () => void;
@@ -58,12 +65,16 @@ export function LeftPanel({
   onExportPackage: () => void;
   lineLength: string | null;
   recipeSummary: string[];
+  nyquist: number;
+  analysisSeed: { trace: number; time: number } | null;
+  onSetSeed: () => void;
+  onAutoTrack: () => void;
 }) {
   const recipeInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="sw-panel" style={{ width: 300, flexShrink: 0 }}>
-      <Section title="Quick start" accent>
+    <ControlPanelLayout hasData={hasData} onClose={onClose}>
+      <Section title="Quick start" defaultOpen={false}>
         <div style={{ fontSize: 11, color: "var(--sw-text-dim)", lineHeight: 1.5 }}>
           Quick tour: upload or load demo → run enhancement filters → pick horizons/faults → export
           picks/package.
@@ -88,7 +99,84 @@ export function LeftPanel({
         </button>
       </Section>
 
-      <Section title="Display / Scale" accent>
+      <Section title="Spectral processing" accent>
+        <Toggle label="F-K dip fan filter" value={s.fkOn} onChange={(v) => set("fkOn", v)} />
+        <Slider
+          label="Max retained slope"
+          value={s.fkMaxSlope}
+          min={0}
+          max={60}
+          unit=" ms/trace"
+          disabled={!s.fkOn}
+          onChange={(v) => set("fkMaxSlope", v)}
+        />
+        <Slider
+          label="Fan transition"
+          value={s.fkTransition}
+          min={1}
+          max={30}
+          unit=" ms/trace"
+          disabled={!s.fkOn}
+          onChange={(v) => set("fkTransition", v)}
+        />
+        <small className="sw-hint">
+          Symmetric fan rejects steep time–trace slopes. Assumes regular working-grid trace spacing;
+          not a velocity estimate.
+        </small>
+        <Toggle
+          label="Temporal band-pass"
+          value={s.bandpassOn}
+          onChange={(v) => set("bandpassOn", v)}
+        />
+        <Slider
+          label="Low cut"
+          value={Math.min(s.bandpassLow, nyquist)}
+          min={0}
+          max={Math.max(1, Math.floor(Math.min(s.bandpassHigh, nyquist)))}
+          unit=" Hz"
+          disabled={!s.bandpassOn}
+          onChange={(v) => set("bandpassLow", v)}
+        />
+        <Slider
+          label="High cut"
+          value={Math.min(s.bandpassHigh, nyquist)}
+          min={Math.min(s.bandpassLow, nyquist)}
+          max={nyquist}
+          unit=" Hz"
+          disabled={!s.bandpassOn}
+          onChange={(v) => set("bandpassHigh", v)}
+        />
+        <Toggle
+          label="FFT spectral RGB"
+          value={s.spectralRgb}
+          onChange={(v) => set("spectralRgb", v)}
+        />
+        {s.spectralRgb && (
+          <>
+            <Slider
+              label="Blue / green split"
+              value={Math.min(s.bandLowMid, nyquist)}
+              min={0}
+              max={Math.min(s.bandMidHigh, nyquist)}
+              unit=" Hz"
+              onChange={(v) => set("bandLowMid", v)}
+            />
+            <Slider
+              label="Green / red split"
+              value={Math.min(s.bandMidHigh, nyquist)}
+              min={Math.min(s.bandLowMid, nyquist)}
+              max={nyquist}
+              unit=" Hz"
+              onChange={(v) => set("bandMidHigh", v)}
+            />
+          </>
+        )}
+        <small className="sw-hint">
+          Red: high · green: middle · blue: low. FFT tools use the effective sample interval.
+        </small>
+      </Section>
+
+      <Section title="Display / Scale" accent defaultOpen={false}>
         <ScaleField
           label="Vertical Scale"
           value={s.verticalScale}
@@ -264,7 +352,7 @@ export function LeftPanel({
         />
       </Section>
 
-      <Section title="Noise Visibility" accent>
+      <Section title="Noise visibility" defaultOpen={false}>
         <Toggle
           label="Noise Highlight Mode"
           value={s.noiseHighlight}
@@ -305,7 +393,7 @@ export function LeftPanel({
           onChange={(v) => set("incoherentFactor", v)}
         />
         <Toggle
-          label="Frequency Decomposition (RGB)"
+          label="Legacy decomposition (RGB)"
           value={s.freqDecomp}
           onChange={(v) => set("freqDecomp", v)}
         />
@@ -314,7 +402,7 @@ export function LeftPanel({
           value={s.bandLowMid}
           min={10}
           max={40}
-          unit=" Hz"
+          unit=" (legacy)"
           disabled={!s.freqDecomp}
           onChange={(v) => set("bandLowMid", v)}
         />
@@ -323,7 +411,7 @@ export function LeftPanel({
           value={s.bandMidHigh}
           min={40}
           max={80}
-          unit=" Hz"
+          unit=" (legacy)"
           disabled={!s.freqDecomp}
           onChange={(v) => set("bandMidHigh", v)}
         />
@@ -399,6 +487,32 @@ export function LeftPanel({
         </button>
       </Section>
 
+      <Section title="Assisted interpretation" accent>
+        <Toggle
+          label="Fault candidate map"
+          value={s.faultCandidate}
+          onChange={(v) => set("faultCandidate", v)}
+        />
+        <small className="sw-hint">
+          Adjacent-trace decorrelation identifies discontinuities; review candidates manually. Dips,
+          noise and stratigraphic changes can produce false positives.
+        </small>
+        <button className="sw-btn" disabled={!hasData} onClick={onSetSeed}>
+          Set horizon seed at last cursor
+        </button>
+        <small className="sw-hint">
+          {analysisSeed
+            ? `Seed: trace ${analysisSeed.trace}, sample ${analysisSeed.time}`
+            : "Hover over a reflector, then set the seed."}
+        </small>
+        <button className="sw-btn sw-btn-accent" disabled={!analysisSeed} onClick={onAutoTrack}>
+          Track horizon from seed
+        </button>
+        <small className="sw-hint">
+          Tracks the original grid using local correlation; stops at weak matches. Review the pick
+          before interpretation.
+        </small>
+      </Section>
       <Section title="Interpretation overlays">
         <Toggle
           label="Horizon Picks"
@@ -555,7 +669,7 @@ export function LeftPanel({
           Export interpretation package
         </button>
       </Section>
-    </div>
+    </ControlPanelLayout>
   );
 }
 

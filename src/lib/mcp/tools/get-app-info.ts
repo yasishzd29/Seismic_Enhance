@@ -1,6 +1,5 @@
-import { defineTool } from "@lovable.dev/mcp-js";
 
-export default defineTool({
+export default {
   name: "get_app_info",
   title: "Get app info",
   description:
@@ -20,12 +19,12 @@ export default defineTool({
         "Gain (AGC, amplitude clipping, brightness, contrast)",
         "Noise diagnostics (noise highlight, incoherent-noise map, frequency decomposition, envelope)",
         "Enhancement filters (median, dip/structure-oriented smoothing, unsharp sharpening)",
-        "Seismic attributes",
-        "Interpretation (horizon and fault picking, CSV export)",
-        "Export (view PNG, enhanced PNG, noise map PNG)",
+        "Seismic attributes, temporal PSD and F-K dip-fan filtering",
+        "Interpretation (manual picking, seeded horizon tracking, fault candidate discontinuity map)",
+        "Export (view and publication PNG, numeric working-grid CSV, derived normalized SEG-Y)",
       ],
       documentationUrl: "/documentation.html",
     };
-    return { content: [{ type: "text", text: JSON.stringify(info, null, 2) }], structuredContent: info };
+    return { content: [{ type: "text" as const, text: JSON.stringify(info, null, 2) }], structuredContent: info };
   },
-});
+};
