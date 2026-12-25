@@ -384,4 +384,4 @@ input[type="range"].sw-range::-moz-range-thumb {
 .sw-control-resize:hover,.sw-control-resize:focus-visible{background:var(--sw-accent);outline:none}
 .sw-control-group-button:focus-visible,.sw-control-icon:focus-visible{outline:2px solid var(--sw-accent);outline-offset:-2px}
 @media(min-width:641px) and (max-width:900px){.sw-workspace>.sw-control-panel{width:260px!important;max-width:40vw}.sw-control-resize{display:none}}
-@media(max-width:640px){.sw-workspace>.sw-control-panel{position:absolute;left:0;right:auto;max-width:88vw;width:min(320px,88vw)!important}.sw-control-resize{display:none}}
+@media(max-width:640px){.sw-workspace>.sw-control-panel{position:absolute;z-index:6;left:0;right:auto;max-width:88vw;width:min(320px,88vw)!important}.sw-control-resize{display:none}}
