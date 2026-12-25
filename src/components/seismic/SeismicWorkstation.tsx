@@ -1102,6 +1102,7 @@ export function SeismicWorkstation() {
             s={settings}
             set={set}
             hasData={!!original}
+            onClose={() => setShowControls(false)}
             picks={picks}
             markers={markers}
             onResetFilters={resetFilters}

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { ControlPanelLayout } from "./ControlPanelLayout";
 import { COLORMAP_NAMES } from "../../lib/seismic/colormaps";
 import { ATTRIBUTE_COLORMAP, ATTRIBUTE_LABELS } from "../../lib/seismic/processing";
 import { NumberField, Radio, ScaleField, Section, Select, Slider, Toggle } from "./controls";
@@ -8,6 +9,7 @@ export function LeftPanel({
   s,
   set,
   hasData,
+  onClose,
   picks,
   markers,
   onResetFilters,
@@ -39,6 +41,7 @@ export function LeftPanel({
   s: Settings;
   set: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   hasData: boolean;
+  onClose: () => void;
   picks: Pick[];
   markers: Marker[];
   onResetFilters: () => void;
@@ -70,7 +73,7 @@ export function LeftPanel({
   const recipeInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="sw-panel" style={{ width: 300, flexShrink: 0 }}>
+    <ControlPanelLayout hasData={hasData} onClose={onClose}>
       <Section title="Quick start" defaultOpen={false}>
         <div style={{ fontSize: 11, color: "var(--sw-text-dim)", lineHeight: 1.5 }}>
           Quick tour: upload or load demo → run enhancement filters → pick horizons/faults → export
@@ -666,7 +669,7 @@ export function LeftPanel({
           Export interpretation package
         </button>
       </Section>
-    </div>
+    </ControlPanelLayout>
   );
 }
 
