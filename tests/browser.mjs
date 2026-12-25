@@ -25,6 +25,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
+  const violations = [];
+  page.on("console", message => {
+    if (message.type() === "error" && /Content Security Policy|violates the following/i.test(message.text())) violations.push(message.text());
+  });
   // Font availability must not determine whether the workstation operates.
   await page.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -133,6 +137,17 @@ try {
   assert.ok((await readFile(await grid.path(), "utf8")).length > 100);
   assert.deepEqual(errors, []);
   console.log("PASS synthetic SEG-Y browser import and grid CSV export; no uncaught page errors");
+  await page.goto(url + "/documentation.html", { waitUntil: "domcontentloaded" });
+  await page.locator(".katex").first().waitFor();
+  assert.ok(await page.locator(".katex").count() > 5, "Scientific equations render with local KaTeX");
+  await page.setViewportSize({ width: 600, height: 900 });
+  await page.getByRole("button", { name: "Toggle navigation" }).click();
+  assert.ok(await page.locator(".sidebar").evaluate(el => el.classList.contains("open")));
+  await page.getByRole("link", { name: "Spectral Processing & Spectrum" }).click();
+  assert.ok(!(await page.locator(".sidebar").evaluate(el => el.classList.contains("open"))));
+  assert.deepEqual(errors, [], "No page errors in documentation");
+  assert.deepEqual(violations, [], "No CSP violations in the workstation or documentation");
+  console.log("PASS local equations, responsive documentation menu, CSP");
 } finally {
   if (browser) await browser.close();
   if (server.exitCode === null) { server.kill(); await once(server, "exit"); }

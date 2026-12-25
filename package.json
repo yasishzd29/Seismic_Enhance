@@ -15,7 +15,10 @@
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:smoke": "node tests/smoke.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "prebuild": "node scripts/vendor-katex.mjs",
+    "prebuild:dev": "node scripts/vendor-katex.mjs",
+    "predev": "node scripts/vendor-katex.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -58,6 +61,7 @@
     "embla-carousel-react": "^8.6.0",
     "fft.js": "^4.0.4",
     "input-otp": "^1.4.2",
+    "katex": "0.19.2",
     "lucide-react": "^0.575.0",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",

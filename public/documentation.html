@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
 
   <style>
     /* DESIGN TOKENS */
@@ -485,7 +485,7 @@
 </head>
 
 <body>
-  <button class="menu-btn" aria-label="Toggle navigation" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <button class="menu-btn" aria-label="Toggle navigation">&#9776;</button>
 
   <!-- SIDEBAR -->
   <nav class="sidebar" aria-label="Documentation navigation">
@@ -1673,7 +1673,6 @@ p1,Horizon 1,1,846,horizon,#f78166,true</code></pre>
             <img
               src="https://i1.rgstatic.net/ii/profile.image/688335383195654-1541123352487_Q512/Yasir-Shahzad.jpg"
               alt="Yasir Shahzad"
-              onerror="this.style.display='none'; this.parentNode.querySelector('.author-initials').style.display='flex';"
             />
             <span class="author-initials" style="display:none">YS</span>
           </div>
@@ -1832,52 +1831,8 @@ p1,Horizon 1,1,846,horizon,#f78166,true</code></pre>
   </div>
 
   <!-- KaTeX -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-      // Copyright year
-      const yr = new Date().getFullYear();
-      document.querySelectorAll('#copy-year, .copy-yr').forEach(el => el.textContent = yr);
-
-      // Render KaTeX
-      if (typeof renderMathInElement === "function") renderMathInElement(document.body, {
-        delimiters: [
-          { left: "$$", right: "$$", display: true },
-          { left: "\\(", right: "\\)", display: false }
-        ],
-        throwOnError: false
-      });
-
-      // Scrollspy
-      const allLinks = document.querySelectorAll('.sb-nav a');
-      const allIds   = Array.from(allLinks)
-                            .map(a => a.getAttribute('href').slice(1))
-                            .filter(id => document.getElementById(id));
-
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            allLinks.forEach(l => l.classList.remove('active'));
-            const link = document.querySelector(`.sb-nav a[href="#${entry.target.id}"]`);
-            if (link) link.classList.add('active');
-          }
-        });
-      }, { rootMargin: '-15% 0px -75% 0px' });
-
-      allIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-      });
-
-      // Close sidebar on mobile link click
-      allLinks.forEach(link => {
-        link.addEventListener('click', () => {
-          document.querySelector('.sidebar').classList.remove('open');
-        });
-      });
-    });
-  </script>
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/katex/contrib/auto-render.min.js"></script>
+  <script src="/documentation.js"></script>
 </body>
 </html>

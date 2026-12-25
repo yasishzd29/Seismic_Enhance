@@ -21,12 +21,40 @@ try {
   ]) {
     const response = await fetch(url + path);
     assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
+    assert.equal(response.headers.get("x-frame-options"), "DENY", path);
+    assert.equal(response.headers.get("strict-transport-security"), "max-age=86400", path);
+    assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin", path);
+    assert.ok(response.headers.get("permissions-policy")?.includes("geolocation=()"), path);
+    const csp = response.headers.get("content-security-policy") ?? "";
+    assert.ok(csp.includes("frame-ancestors 'none'") && csp.includes("object-src 'none'"), path);
+    if (path === "/documentation.html") {
+      assert.ok(csp.includes("script-src 'self';"), "Documentation prohibits inline scripts");
+      assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'"));
+    }
     if (process.env.SEISMICENHANCE_STAGING === "true") {
       assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
     }
     assert.ok((await response.text()).includes(text), path);
     console.log("PASS", path);
   }
+  for (const [path, contentType] of [
+    ["/vendor/katex/katex.min.js", /javascript/],
+    ["/vendor/katex/contrib/auto-render.min.js", /javascript/],
+    ["/vendor/katex/katex.min.css", /text\/css/],
+    ["/vendor/katex/fonts/KaTeX_Main-Regular.woff2", /font|octet-stream/],
+    ["/documentation.js", /javascript/],
+  ]) {
+    const response = await fetch(url + path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("content-type") ?? "", contentType, path);
+    assert.ok((await response.arrayBuffer()).byteLength > 100, path);
+    console.log("PASS local documentation asset", path);
+  }
+  const doc = await (await fetch(url + "/documentation.html")).text();
+  assert.ok(!doc.includes("cdnjs.cloudflare.com"));
+  assert.ok(!/<script[^>]*>\s*[^<]/i.test(doc), "No inline documentation scripts");
+  console.log("PASS documentation CSP and local assets");
   const rpc = async (method, params) => {
     const r = await fetch(url + "/mcp", {
       method: "POST",
