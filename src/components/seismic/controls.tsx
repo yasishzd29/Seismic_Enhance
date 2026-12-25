@@ -51,7 +51,7 @@ export function Section({
         onClick={() => onExpandedChange ? onExpandedChange(!open) : setOpen(!open)}
       >
         <span>{title}</span>
-        <span>{open ? "−" : "+"}</span>
+        <span aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
       {open && <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>}
     </div>
